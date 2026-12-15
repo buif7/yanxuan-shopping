@@ -1,0 +1,2813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#F3F1EC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="言选">
+<title>言选 · 说一句，替你比完再选</title>
+<style>
+:root{
+  --paper:#F3F1EC; --card:#FFFFFF; --ink:#16181C; --ink2:#3D424A; --muted:#7C828B;
+  --line:#E7E3DB; --line2:#F0EDE6;
+  --brand:#12574A; --brand2:#1C7A66; --brand-soft:#E8F1ED; --brand-ink:#0B3B32;
+  --hot:#D33A25; --gold:#B0812C; --gold-soft:#FBF3E1;
+  --shadow:0 1px 2px rgba(22,24,28,.045), 0 10px 26px -16px rgba(22,24,28,.28);
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--ink); color-scheme:light;
+  background:radial-gradient(1100px 620px at 18% -8%,#FDFCFA,#E8E4DC 56%,#DCD7CE);
+  min-height:100dvh; -webkit-font-smoothing:antialiased;
+}
+.stage{min-height:100dvh;display:grid;place-items:center;padding:26px}
+.phone{
+  width:390px;height:844px;background:var(--paper);border-radius:46px;position:relative;
+  display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 0 0 11px #17181B,0 0 0 12px #34363B,0 46px 80px -34px rgba(0,0,0,.55);
+}
+@media (max-width:600px){
+  .stage{display:block;padding:0;min-height:100dvh}
+  .phone{width:100%;height:100dvh;border-radius:0;box-shadow:none}
+}
+::-webkit-scrollbar{width:0;height:0}
+
+/* ---------- 状态栏 ---------- */
+.statusbar{flex:none;height:calc(42px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 24px 0;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:600;letter-spacing:.2px;color:var(--ink)}
+.statusbar .sb-r{display:flex;align-items:center;gap:5px}
+.sb-bar{display:flex;align-items:flex-end;gap:1.5px}
+.sb-bar i{width:2.5px;border-radius:1px;background:var(--ink);display:block}
+
+/* ---------- 顶栏 ---------- */
+.appbar{flex:none;padding:2px 16px 11px;display:flex;align-items:center;gap:11px;position:relative;z-index:6;
+  background:linear-gradient(180deg,rgba(243,241,236,.98),rgba(243,241,236,.82));backdrop-filter:blur(14px)}
+.brand-mark{width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;
+  background:var(--brand);color:#fff;font-size:15px;font-weight:700;letter-spacing:-.5px;
+  box-shadow:0 6px 14px -8px rgba(18,87,74,.9)}
+.brand-txt{min-width:0}
+.brand-txt h1{margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.2px;line-height:1.2}
+.brand-txt p{margin:2px 0 0;font-size:10.5px;color:var(--muted);letter-spacing:.1px}
+.pill{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;
+  padding:6px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand-ink);
+  border:1px solid rgba(18,87,74,.14);cursor:pointer;transition:.18s}
+.pill:active{transform:scale(.96)}
+.pill .dot{width:5px;height:5px;border-radius:50%;background:#1FA463;box-shadow:0 0 0 3px rgba(31,164,99,.15)}
+.pill.warn{background:#FBF3E1;color:#8A6A1F;border-color:rgba(176,129,44,.22)}
+.pill.warn .dot{background:#C79A3C;box-shadow:0 0 0 3px rgba(199,154,60,.16)}
+
+/* ---------- 屏幕 ---------- */
+.screens{flex:1;position:relative;overflow:hidden;display:flex}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;min-height:0}
+.screen.active{display:flex}
+.stream{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 15px 10px;display:flex;flex-direction:column;gap:11px;overscroll-behavior:contain}
+
+.msg{animation:pop .44s cubic-bezier(.2,.9,.25,1) both}
+@keyframes pop{from{opacity:0;transform:translateY(11px) scale(.988)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ---------- 气泡 / 卡片 ---------- */
+.user-row{display:flex;justify-content:flex-end}
+.bubble-user{background:var(--brand);color:#fff;padding:10px 14px;max-width:80%;font-size:13.5px;line-height:1.55;
+  border-radius:17px 17px 5px 17px;box-shadow:0 8px 18px -12px rgba(18,87,74,.9)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px;box-shadow:var(--shadow)}
+.say{font-size:13.5px;line-height:1.68;color:var(--ink2)}
+.say b{color:var(--ink);font-weight:700}
+.small{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* 欢迎卡 */
+.greet-top{display:flex;gap:10px;align-items:flex-start}
+.avatar{width:30px;height:30px;border-radius:10px;background:var(--brand-soft);color:var(--brand);
+  display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.greet-top b{display:block;font-size:13.5px;letter-spacing:-.1px;line-height:1.4}
+.greet-top p{margin:4px 0 0;font-size:12.5px;line-height:1.6;color:var(--ink2)}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips.mt{margin-top:11px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:12px;padding:7px 12px;
+  border-radius:999px;cursor:pointer;transition:.16s;font-family:inherit;line-height:1.2}
+.chip:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.chip:active{transform:scale(.97)}
+.chip.solid{background:var(--brand);border-color:var(--brand);color:#fff}
+
+/* 理解卡 */
+.und-head{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--brand-ink);letter-spacing:.2px;margin-bottom:9px}
+.und-head .t{margin-left:auto;font-weight:500;color:var(--muted);font-size:10px}
+.kv{display:flex;align-items:baseline;gap:8px;font-size:12.5px;padding:5px 0;border-bottom:1px dashed var(--line2)}
+.kv span{width:52px;flex:none;color:var(--muted);font-size:11.5px}
+.kv b{font-weight:600;color:var(--ink);letter-spacing:-.1px}
+.kv b em{font-style:normal;color:var(--muted);font-weight:500;font-size:11px}
+.src-list{margin-top:10px;padding-top:9px;border-top:1px solid var(--line2);display:flex;flex-direction:column;gap:5px}
+.src{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink2);opacity:.35;transition:opacity .3s}
+.src.on{opacity:1}
+.src.skip{opacity:.6}
+.src-dot{width:14px;height:14px;border-radius:4px;flex:none;display:grid;place-items:center;font-size:8px;font-weight:700;color:#fff}
+.src-name{font-weight:600}
+.src-st{margin-left:auto;font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.src.done .src-st{color:#1B7A55}
+.src.skip .src-st{color:#9C8143}
+/* 识别依据 + 一键纠错 */
+.und-foot{display:flex;align-items:center;gap:8px;margin-top:9px;padding-top:8px;border-top:1px dashed var(--line2);
+  font-size:10px;color:var(--muted);line-height:1.5}
+.und-foot span{flex:1;min-width:0}
+.fix-link{flex:none;border:none;background:none;padding:0;color:var(--brand);font-size:10px;font-weight:700;
+  white-space:nowrap;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.fix-list{display:flex;flex-direction:column;gap:7px}
+.fix-opt{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;
+  font-size:12.5px;color:var(--ink);font-weight:600;cursor:pointer}
+.fix-opt:active{border-color:var(--brand);background:var(--brand-soft)}
+.mini-link{font-size:10px;color:var(--brand);border:1px solid rgba(18,87,74,.2);background:var(--brand-soft);
+  padding:2px 6px;border-radius:5px;cursor:pointer;font-family:inherit;font-weight:600}
+.spin{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(124,130,139,.3);border-top-color:var(--muted);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* 结果行头 */
+.res-line{font-size:11.5px;color:var(--muted);padding:0 3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.res-line b{color:var(--ink);font-weight:700;font-size:12px}
+.res-line .sep{opacity:.5}
+.demo-note{font-size:10.5px;line-height:1.55;color:#6b5a2a;background:#fdf6e3;border:1px solid #f0e2b8;border-radius:9px;padding:8px 10px}
+.demo-note b{color:#7a5b12}
+
+/* 结果卡 */
+.res{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.res-head{display:flex;gap:9px;align-items:flex-start;padding:13px 13px 0}
+.rank{width:21px;height:21px;border-radius:7px;background:#2B2E34;color:#fff;font-size:11px;font-weight:700;
+  display:grid;place-items:center;flex:none;margin-top:2px;font-variant-numeric:tabular-nums}
+.rank.first{background:var(--brand)}
+.res-main{flex:1;min-width:0}
+.res-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.src-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;color:var(--ink2);
+  background:#F5F3EE;border:1px solid var(--line2);padding:2.5px 6px;border-radius:5px;letter-spacing:.1px}
+.src-badge i{width:6px;height:6px;border-radius:2px;display:block}
+.rec{font-size:9.5px;font-weight:700;color:var(--brand);background:var(--brand-soft);padding:2.5px 6px;border-radius:5px;letter-spacing:.3px}
+.over{font-size:9.5px;font-weight:700;color:#9A4520;background:#FBEBE3;padding:2.5px 6px;border-radius:5px}
+.res-title{margin:5px 0 0;font-size:15px;font-weight:700;letter-spacing:-.25px;line-height:1.35;color:var(--ink)}
+.res-sub{margin:3px 0 0;font-size:11px;color:var(--muted);line-height:1.4}
+.ring{width:47px;height:47px;border-radius:50%;flex:none;display:grid;place-items:center;position:relative;
+  background:conic-gradient(var(--rc,var(--brand)) calc(var(--v,0)*1%), #EDE9E1 0)}
+.ring b{width:37px;height:37px;border-radius:50%;background:#fff;display:grid;place-items:center;
+  font-size:13.5px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ring b small{font-size:8px;font-weight:600;color:var(--muted);margin-left:.5px}
+
+.res-body{padding:10px 13px 0}
+.price-row{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.price-row .cur{font-size:12px;font-weight:600;color:var(--hot)}
+.price-row .num{font-size:23px;font-weight:700;letter-spacing:-1px;color:var(--hot);font-variant-numeric:tabular-nums;line-height:1.1}
+.strike{font-size:11px;color:#A9AEB5;text-decoration:line-through}
+.ptag{font-size:10px;font-weight:600;color:#9A4520;background:#FBEBE3;padding:2.5px 6px;border-radius:5px}
+.unit{margin-left:auto;font-size:10.5px;color:var(--muted)}
+
+/* 电商条目：规格 / 折合单价 / 运费 / 平台保障 */
+.meta-line{margin-top:7px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;font-size:10.5px;color:var(--muted);line-height:1.5}
+.meta-line .sp{color:var(--ink2);font-weight:600}
+.meta-line .dot{width:2px;height:2px;border-radius:50%;background:#C9C4BA;flex:none}
+.per{font-size:10px;font-weight:700;color:var(--brand);background:var(--brand-soft);
+  border:1px solid rgba(18,87,74,.16);padding:2px 6px;border-radius:5px;white-space:nowrap}
+.per.bad{color:#9A4520;background:#FBEBE3;border-color:rgba(154,69,32,.16)}
+.gtags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.gtag{font-size:9.5px;color:#4F6B60;background:#F1F5F2;border:1px solid #E1E9E4;
+  padding:2px 6px;border-radius:5px;letter-spacing:.1px;line-height:1.4}
+.gtag.self{color:#8A3A2B;background:#FBEFEA;border-color:#F2DED5}
+.gtag.muted{color:#A8ADB4;background:#F7F6F3;border-color:#EFEDE7}
+.grp-label{margin:13px 0 -3px;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.4px;display:flex;align-items:center;gap:6px}
+.grp-label:after{content:"";height:1px;flex:1;background:var(--line2)}
+
+/* 差评摘要 */
+.bad-item{padding:8px 0;border-bottom:1px dashed var(--line2)}
+.bad-item:last-child{border-bottom:none;padding-bottom:0}
+.bad-name{font-size:11.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:5px;line-height:1.45;margin-bottom:5px}
+.bad-name i{width:6px;height:6px;border-radius:2px;flex:none}
+.bad-name span{margin-left:auto;font-size:9.5px;font-weight:500;color:var(--muted);white-space:nowrap}
+.bad-tags{display:flex;flex-wrap:wrap;gap:4px}
+.badtag{font-size:10px;color:#8A3A2B;background:#FBEFEA;border:1px solid #F2DED5;padding:2px 6px;border-radius:5px;line-height:1.45}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:10px;background:#FAF8F3;border:1px solid var(--line2);border-radius:11px;padding:8px 2px}
+.stat{text-align:center;position:relative}
+.stat+.stat:before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:1px;background:var(--line2)}
+.stat b{display:block;font-size:12.5px;font-weight:700;letter-spacing:-.3px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stat span{display:block;margin-top:2px;font-size:9.5px;color:var(--muted);letter-spacing:.2px}
+
+.quotes{margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.quote{font-size:11.5px;line-height:1.55;color:var(--ink2);padding-left:14px;position:relative}
+.quote:before{content:"“";position:absolute;left:1px;top:-2px;font-family:Georgia,serif;font-size:15px;color:var(--gold);line-height:1}
+.quote b{font-weight:500;color:#A2A7AF;font-size:10px;margin-left:5px;white-space:nowrap}
+.quote b:before{content:"— ";color:#C4C9D0}
+
+.risk{margin-top:9px;display:flex;gap:6px;align-items:flex-start;font-size:10.5px;line-height:1.5;
+  color:#8A6A1F;background:var(--gold-soft);border-radius:9px;padding:7px 9px}
+.risk svg{flex:none;margin-top:1px}
+
+.why-toggle{margin:9px 0 0;background:none;border:none;padding:0;font-family:inherit;font-size:11px;font-weight:600;
+  color:var(--brand);cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+.why-toggle svg{transition:transform .25s}
+.why-toggle.open svg{transform:rotate(180deg)}
+.why{display:none;margin:9px 0 0;padding:10px 11px;background:#FAF9F6;border-radius:11px;border:1px solid var(--line2)}
+.why.open{display:block;animation:fadeIn .3s both}
+.why-title{font-size:10.5px;color:var(--muted);line-height:1.5}
+.why-title b{color:var(--ink);font-size:11px}
+.bar-row{display:grid;grid-template-columns:52px 1fr 26px;gap:8px;align-items:center;margin-top:7px}
+.bar-row span{font-size:10.5px;color:var(--ink2)}
+.bar-row em{font-style:normal;font-size:10px;color:var(--muted);font-weight:500}
+.bar-row b{font-size:10.5px;color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
+.track{height:5.5px;border-radius:99px;background:#EDE9E1;overflow:hidden}
+.fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand2),var(--brand));width:0;transition:width .7s cubic-bezier(.2,.9,.25,1)}
+
+.res-foot{display:flex;gap:7px;padding:11px 13px;border-top:1px solid var(--line2);background:#FCFBF8;margin-top:11px;align-items:center}
+.btn-sm{font-family:inherit;font-size:12px;font-weight:600;padding:9px 12px;border-radius:10px;border:1px solid transparent;
+  cursor:pointer;transition:.16s;display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.2;text-decoration:none}
+.btn-sm:active{transform:scale(.975)}
+.btn-ghost{border-color:var(--line);color:var(--ink2);background:#fff;flex:none}
+.btn-ghost.on{border-color:rgba(18,87,74,.35);color:var(--brand);background:var(--brand-soft)}
+.btn-primary{background:var(--brand);color:#fff;flex:1;box-shadow:0 6px 14px -10px rgba(18,87,74,1)}
+
+/* 未授权提示 */
+.nudge{background:linear-gradient(160deg,#FFFDF7,#FBF6EA);border-color:#EFE3C8}
+.nudge-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#7A5E1C;margin-bottom:5px}
+.nudge p{margin:0;font-size:11.5px;line-height:1.6;color:#6E5F3F}
+.nudge-btn{margin-top:9px;border:none;background:#8A6A1F;color:#fff;font-family:inherit;font-size:11.5px;font-weight:600;
+  padding:8px 12px;border-radius:9px;cursor:pointer}
+.nudge-btn:active{transform:scale(.97)}
+
+/* 输入区 */
+.composer{flex:none;padding:7px 12px 9px;background:rgba(243,241,236,.94);backdrop-filter:blur(16px);position:relative;z-index:4}
+.input-wrap{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:999px;
+  padding:5px 5px 5px 13px;box-shadow:var(--shadow)}
+.input-wrap input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-family:inherit;
+  font-size:13.5px;color:var(--ink);padding:6px 0}
+.input-wrap input::placeholder{color:#A8ADB4}
+.icon-btn{width:32px;height:32px;border-radius:50%;border:none;background:transparent;color:var(--ink2);
+  display:grid;place-items:center;cursor:pointer;flex:none;transition:.16s}
+.icon-btn:hover{background:#F2EFE9}
+.icon-btn:active{transform:scale(.92)}
+.send{width:33px;height:33px;border-radius:50%;border:none;background:var(--brand);color:#fff;display:grid;place-items:center;
+  cursor:pointer;flex:none;transition:.18s}
+.send:disabled{background:#CFCBC3;box-shadow:none}
+.send:not(:disabled):active{transform:scale(.92)}
+
+/* 对比条 */
+.cmp-bar{position:absolute;left:12px;right:12px;bottom:72px;display:none;align-items:center;gap:9px;
+  background:var(--ink);color:#fff;border-radius:13px;padding:9px 10px 9px 13px;box-shadow:0 14px 30px -14px rgba(0,0,0,.6);z-index:5}
+.cmp-bar.show{display:flex;animation:pop .3s both}
+#screen-chat.has-cmp .stream{padding-bottom:62px}
+.cmp-bar span{font-size:11.5px;opacity:.75}
+.cmp-bar b{font-size:12px;font-weight:600}
+.cmp-bar button{margin-left:auto;border:none;font-family:inherit;font-size:11.5px;font-weight:700;
+  background:#fff;color:var(--ink);padding:7px 12px;border-radius:9px;cursor:pointer}
+
+/* 底部导航 */
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(3,1fr);padding:6px 0 calc(8px + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.94);backdrop-filter:blur(16px);border-top:1px solid rgba(22,24,28,.06);z-index:7}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#9AA0A8;cursor:pointer;
+  padding:3px 0;border:none;background:none;font-family:inherit;letter-spacing:.2px;transition:.16s}
+.tab.on{color:var(--brand);font-weight:700}
+.tab.on .tab-ico{background:var(--brand-soft)}
+.tab-ico{width:38px;height:24px;border-radius:8px;display:grid;place-items:center;transition:.18s}
+
+/* ---------- 授权页 ---------- */
+.page{flex:1;overflow-y:auto;padding:4px 15px 22px;display:flex;flex-direction:column;gap:11px}
+.sec-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.6px;margin:8px 2px -2px;text-transform:uppercase}
+.hero{background:linear-gradient(150deg,#12574A,#0C4137);color:#fff;border-radius:var(--r);padding:15px;box-shadow:0 16px 30px -20px rgba(12,65,55,1)}
+.hero h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.2px}
+.hero p{margin:5px 0 0;font-size:11.5px;line-height:1.6;color:rgba(255,255,255,.72)}
+.hero-stats{display:flex;gap:16px;margin-top:13px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+.hero-stats div b{display:block;font-size:16px;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.hero-stats div span{font-size:9.5px;color:rgba(255,255,255,.6);letter-spacing:.2px}
+
+.app-row{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line2)}
+.app-row:last-child{border-bottom:none;padding-bottom:2px}
+.logo{width:35px;height:35px;border-radius:10px;display:grid;place-items:center;font-size:14px;font-weight:700;flex:none;color:#fff;letter-spacing:-.5px}
+.app-meta{flex:1;min-width:0;padding-top:1px}
+.app-meta b{display:block;font-size:13px;font-weight:700;letter-spacing:-.1px;line-height:1.3}
+.app-meta > span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.scope-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
+.scope{font-size:9.5px;padding:2.5px 6px;border-radius:5px;background:#F5F2EC;color:#6F6455;border:1px solid #EDE7DA;letter-spacing:.1px;line-height:1.3}
+.scope.off{opacity:.5;text-decoration:line-through;color:#9AA0A8;background:#FAF8F4}
+.manage{font-size:9.5px;color:var(--brand);background:none;border:none;padding:2px 2px;font-family:inherit;cursor:pointer;font-weight:600}
+.sw{margin-top:3px}
+
+.sw{width:40px;height:23px;border-radius:99px;background:#DAD5CC;position:relative;cursor:pointer;flex:none;
+  transition:background .22s;border:none;padding:0}
+.sw.on{background:var(--brand)}
+.sw i{position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#fff;
+  transition:left .24s cubic-bezier(.3,.9,.3,1);box-shadow:0 1px 3px rgba(0,0,0,.22);display:block}
+
+.add-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:12px;border-radius:13px;
+  border:1px dashed #C9C3B6;background:rgba(255,255,255,.6);color:var(--brand);font-family:inherit;font-size:12.5px;
+  font-weight:700;cursor:pointer;transition:.18s}
+.add-btn:hover{background:#fff;border-color:var(--brand)}
+.add-btn:active{transform:scale(.99)}
+
+.privacy{padding:13px}
+.privacy h4{margin:0 0 8px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;color:var(--ink)}
+.plist{display:flex;flex-direction:column;gap:7px}
+.pitem{display:flex;gap:7px;font-size:11px;line-height:1.6;color:var(--ink2)}
+.pitem i{width:15px;height:15px;border-radius:50%;background:var(--brand-soft);color:var(--brand);flex:none;
+  display:grid;place-items:center;font-size:8.5px;font-weight:700;font-style:normal;margin-top:1px}
+
+/* ---------- 我的 ---------- */
+.profile{display:flex;align-items:center;gap:11px;padding:14px}
+.pf-avatar{width:46px;height:46px;border-radius:16px;background:linear-gradient(150deg,#1C7A66,#12574A);color:#fff;
+  display:grid;place-items:center;font-size:17px;font-weight:700;letter-spacing:-.5px;flex:none}
+.profile b{font-size:14px;display:block}
+.pf-sub{font-size:11px;color:var(--muted);margin-top:3px;display:block}
+.badge-pro{display:inline-block;font-size:9px;font-weight:700;color:#8A6A1F;background:var(--gold-soft);
+  padding:2px 6px;border-radius:4px;margin-left:5px;vertical-align:1px;line-height:1.4}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line2);border-radius:11px;overflow:hidden;margin-top:11px}
+.metric{background:#FAF8F3;padding:10px 6px;text-align:center}
+.metric b{display:block;font-size:15px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:var(--brand-ink)}
+.metric span{display:block;font-size:9.5px;color:var(--muted);margin-top:2px}
+.row{display:flex;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid var(--line2);font-size:12.5px;cursor:pointer}
+.row:last-child{border-bottom:none;padding-bottom:2px}
+.row .ri{width:26px;height:26px;border-radius:8px;background:#F5F2EC;display:grid;place-items:center;color:var(--ink2);flex:none}
+.row .rv{margin-left:auto;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.pref-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.pref{border:1px solid var(--line);background:#fff;font-family:inherit;font-size:11.5px;padding:6px 11px;border-radius:999px;
+  color:var(--ink2);cursor:pointer;transition:.16s}
+.pref.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+
+/* ---------- 弹层 ---------- */
+.backdrop{position:fixed;inset:0;background:rgba(18,20,24,.44);opacity:0;pointer-events:none;transition:opacity .26s;z-index:40;backdrop-filter:blur(2px)}
+.backdrop.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;width:min(390px,100vw);max-height:84vh;transform:translate(-50%,104%);
+  background:var(--paper);border-radius:26px 26px 0 0;z-index:41;display:flex;flex-direction:column;
+  transition:transform .36s cubic-bezier(.2,.9,.25,1);box-shadow:0 -24px 60px rgba(0,0,0,.28)}
+.sheet.show{transform:translate(-50%,0)}
+.grab{width:36px;height:4px;border-radius:99px;background:#D6D0C5;margin:9px auto 0;flex:none}
+.sheet-head{padding:10px 18px 12px;display:flex;align-items:flex-start;gap:10px;flex:none;border-bottom:1px solid var(--line2)}
+.sheet-head h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.2px}
+.sheet-head p{margin:4px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5}
+.sheet-head .x{margin-left:auto;width:28px;height:28px;border-radius:50%;border:none;background:#EAE6DE;color:var(--ink2);
+  font-size:15px;cursor:pointer;flex:none;display:grid;place-items:center;font-family:inherit}
+.sheet-body{overflow-y:auto;padding:14px 18px 26px;min-height:0;flex:1 1 auto}
+.sheet-foot{padding:10px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line2);background:rgba(255,255,255,.7);flex:none}
+.sheet-foot .btn-primary{width:100%;padding:13px;border-radius:13px;font-size:13px;font-weight:700}
+
+.opt{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line2);cursor:pointer}
+.opt:last-child{border-bottom:none}
+.cb{width:20px;height:20px;border-radius:6px;border:1.5px solid #CFC9BD;background:#fff;flex:none;display:grid;place-items:center;
+  transition:.16s;color:#fff}
+.cb.on{background:var(--brand);border-color:var(--brand)}
+.cb svg{opacity:0;transition:.16s}
+.cb.on svg{opacity:1}
+.opt-t{flex:1}
+.opt-t b{display:block;font-size:12.5px;font-weight:600}
+.opt-t span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+
+/* 对比表 */
+.cmp{width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px;table-layout:fixed}
+.cmp th{font-weight:400;text-align:left;color:var(--muted);padding:8px 0;font-size:10.5px;vertical-align:top;width:auto}
+.cmp thead th{padding:0 0 9px;vertical-align:bottom}
+.cmp thead th:first-child,.cmp tbody th{width:64px;padding-right:6px}
+.cmp thead .ci{font-size:11.5px;font-weight:700;color:var(--ink);line-height:1.35;display:block;word-break:break-word}
+.cmp thead .cs{font-size:9.5px;color:var(--muted);display:block;margin-top:2px}
+.cmp td{padding:8px 0;border-top:1px solid var(--line2);color:var(--ink2);text-align:left;vertical-align:top}
+.cmp td.best{color:var(--brand);font-weight:700}
+.cmp td.best:after{content:"最优";font-size:8px;font-weight:700;background:var(--brand-soft);border-radius:3px;padding:1px 3px;margin-left:3px;vertical-align:1px}
+
+/* 语音层 */
+.voice{position:fixed;inset:0;z-index:50;background:rgba(12,14,18,.94);display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:22px;color:#fff;padding:30px}
+.voice.show{display:flex;animation:fadeIn .2s both}
+.wave{display:flex;align-items:center;gap:4px;height:52px}
+.wave i{width:4px;border-radius:99px;background:linear-gradient(180deg,#7FE3C0,#22A883);animation:wv 1s ease-in-out infinite;display:block}
+@keyframes wv{0%,100%{height:10px;opacity:.5}50%{height:44px;opacity:1}}
+.voice-hint{font-size:13px;color:rgba(255,255,255,.8);text-align:center;line-height:1.7;max-width:250px}
+.voice-text{font-size:15px;font-weight:600;text-align:center;min-height:22px;letter-spacing:.2px}
+.voice-close{position:absolute;bottom:44px;font-size:12px;color:rgba(255,255,255,.5)}
+
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,14px);background:rgba(20,22,26,.94);color:#fff;
+  font-size:12px;padding:10px 16px;border-radius:11px;z-index:60;opacity:0;pointer-events:none;transition:.28s;
+  max-width:300px;text-align:center;line-height:1.5;box-shadow:0 14px 30px rgba(0,0,0,.3)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.typing{display:flex;gap:4px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;
+  padding:11px 14px;width:fit-content;box-shadow:var(--shadow)}
+.typing i{width:5px;height:5px;border-radius:50%;background:#A9AEB5;animation:tp 1.2s infinite;display:block}
+.typing i:nth-child(2){animation-delay:.16s}
+.typing i:nth-child(3){animation-delay:.32s}
+@keyframes tp{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
+.disclaimer{text-align:center;font-size:9.5px;color:#ADB2B9;padding:2px 10px 6px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="phone" id="phone">
+
+  <div class="statusbar">
+    <span>15:48</span>
+    <div class="sb-r">
+      <div class="sb-bar"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></div>
+      <svg width="15" height="11" viewBox="0 0 15 11" fill="none"><path d="M1 4.2A9.5 9.5 0 0 1 14 4.2M3.4 6.8a6.2 6.2 0 0 1 8.2 0M5.9 9.2a2.7 2.7 0 0 1 3.2 0" stroke="#16181C" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <svg width="22" height="11" viewBox="0 0 22 11" fill="none"><rect x=".6" y=".6" width="17" height="9.8" rx="2.6" stroke="#16181C" stroke-opacity=".4" stroke-width="1.1"/><rect x="2.2" y="2.2" width="12.4" height="6.6" rx="1.4" fill="#16181C"/><path d="M19.4 4v3a2 2 0 0 0 0-3z" fill="#16181C" fill-opacity=".45"/></svg>
+    </div>
+  </div>
+
+  <div class="appbar">
+    <div class="brand-mark">言</div>
+    <div class="brand-txt">
+      <h1 id="barTitle">言选</h1>
+      <p id="barSub">说一句，替你比完再选</p>
+    </div>
+    <div class="pill" id="authPill"><span class="dot"></span><span id="authPillTxt">4 项授权 · 已同步</span></div>
+  </div>
+
+  <div class="screens">
+    <!-- ============ 对话 ============ -->
+    <section class="screen active" id="screen-chat">
+      <div class="stream" id="stream"></div>
+      <div class="cmp-bar" id="cmpBar">
+        <b id="cmpCount">已选 2 个方案</b>
+        <span>同条件对比</span>
+        <button id="cmpOpen">对比看看</button>
+      </div>
+      <div class="composer">
+        <div class="input-wrap">
+          <input id="input" placeholder="说说你要什么，比如「奶茶，少冰，20 块以内」" autocomplete="off">
+          <button class="icon-btn" id="micBtn" aria-label="语音输入">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="9" y="2.5" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+          <button class="send" id="sendBtn" aria-label="发送">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M12 5l-6 6M12 5l6 6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 授权 ============ -->
+    <section class="screen" id="screen-auth">
+      <div class="page" id="authPage"></div>
+    </section>
+
+    <!-- ============ 我的 ============ -->
+    <section class="screen" id="screen-me">
+      <div class="page">
+        <div class="card profile">
+          <div class="pf-avatar">Z</div>
+          <div style="flex:1">
+            <b>ZhuanZ<span class="badge-pro" id="pfBadge">已授权 4 个</span></b>
+            <span class="pf-sub">望京 · 工作日午餐常客</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:12.5px;font-weight:700;letter-spacing:-.1px">本月替你做的事</div>
+          <div class="metrics">
+            <div class="metric"><b>12</b><span>次决策</span></div>
+            <div class="metric"><b>¥86</b><span>省下的钱</span></div>
+            <div class="metric"><b>4.1s</b><span>平均用时</span></div>
+          </div>
+          <div class="small" style="margin-top:9px">比价口径：同类商品到手价、含券价；「省下的钱」= 最高价 − 实际推荐价。</div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:12.5px;font-weight:700;letter-spacing:-.1px">我的偏好（会让推荐更准）</div>
+          <div class="small" style="margin-top:5px">点一下开关，下次对话自动带上</div>
+          <div class="pref-chips" id="prefChips"></div>
+        </div>
+
+        <div class="card">
+          <div class="row" data-nav="auth">
+            <div class="ri"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+            可访问程序授权
+            <div class="rv"><span id="meAuthCount">4 个</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="row" id="lockRow">
+            <div class="ri"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10" width="15" height="10" rx="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" stroke="currentColor" stroke-width="1.6"/></svg></div>
+            安全锁：不代下单、不代付
+            <div class="rv"><button class="sw on" id="lockSw" aria-label="安全锁"><i></i></button></div>
+          </div>
+          <div class="row" id="installRow">
+            <div class="ri"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 5.5h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+            添加到手机桌面
+            <div class="rv">手机端打开
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="row" id="aboutRow">
+            <div class="ri"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5M12 8v.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+            关于言选
+            <div class="rv">v0.1 原型</div>
+          </div>
+        </div>
+
+        <div class="small" style="text-align:center;padding:4px 12px 10px">
+          排序依据（价格 / 销量 / 复购 / 评价）为示意数据；<br>「去购买」按商品名直达平台搜索页，真实价格与库存以平台为准。
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="tabbar">
+    <button class="tab on" data-tab="chat">
+      <span class="tab-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M20 12.5c0 3.9-3.6 7-8 7-1 0-2-.2-2.9-.5L4 20.5l1.5-3.7A6.6 6.6 0 0 1 4 12.5c0-3.9 3.6-7 8-7s8 3.1 8 7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+      对话
+    </button>
+    <button class="tab" data-tab="auth">
+      <span class="tab-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      授权
+    </button>
+    <button class="tab" data-tab="me">
+      <span class="tab-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.5" r="3.7" stroke="currentColor" stroke-width="1.7"/><path d="M4.8 20c.6-3.6 3.6-5.8 7.2-5.8s6.6 2.2 7.2 5.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+      我的
+    </button>
+  </nav>
+</div>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <div class="sheet-head">
+    <div>
+      <h3 id="sheetTitle">标题</h3>
+      <p id="sheetSub"></p>
+    </div>
+    <button class="x" id="sheetX">×</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+  <div class="sheet-foot" id="sheetFoot"></div>
+</div>
+
+<div class="voice" id="voice">
+  <div class="wave" id="wave"></div>
+  <div class="voice-text" id="voiceText"></div>
+  <div class="voice-hint" id="voiceHint">正在听… 松开结束</div>
+  <div class="voice-close">点击任意处取消</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================================================================
+   言选 · 对话式比价助手（原型）
+   数据全部为示例数据，仅用于演示产品交互与推荐逻辑
+   ================================================================== */
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const fmt = n => { const v = Math.round(Number(n) * 10) / 10; return Number.isInteger(v) ? String(v) : String(v); };
+
+/* ---------------- 程序与权限 ---------------- */
+const APPS = {
+  meituan:  { name:'美团',      kind:'local', desc:'外卖 · 到店 · 闪购',   color:'#FFC800', ink:'#3E3000', initial:'美', link:'https://www.meituan.com' },
+  eleme:    { name:'饿了么',    kind:'local', desc:'外卖 · 商超便利',      color:'#0085FF', ink:'#fff', initial:'饿', link:'https://www.ele.me' },
+  luckin:   { name:'瑞幸咖啡',  kind:'local', desc:'咖啡 · 券后价',        color:'#12386B', ink:'#fff', initial:'瑞', link:'https://www.luckincoffee.com' },
+  hema:     { name:'盒马',      kind:'local', desc:'生鲜 · 便当 · 熟食',   color:'#00A0E9', ink:'#fff', initial:'盒', link:'https://www.freshhema.com' },
+  dianping: { name:'大众点评',  kind:'local', desc:'到店口碑 · 排队',      color:'#FF6633', ink:'#fff', initial:'点', link:'https://www.dianping.com' },
+  heytea:   { name:'喜茶',      kind:'local', desc:'现制茶饮 · 门店自提',  color:'#22252A', ink:'#fff', initial:'喜', link:'https://www.heytea.com' },
+  mixue:    { name:'蜜雪冰城',  kind:'local', desc:'平价茶饮 · 门店密集',  color:'#E4002B', ink:'#fff', initial:'蜜', link:'https://www.mxbc.com' },
+  chagee:   { name:'霸王茶姬',  kind:'local', desc:'原叶鲜奶茶 · 糖度可选', color:'#17457A', ink:'#fff', initial:'霸', link:'https://www.chagee.com' },
+  jd:       { name:'京东',      kind:'shop',  desc:'自营 · 次日达',        color:'#E1251B', ink:'#fff', initial:'京', link:'https://www.jd.com' },
+  tmall:    { name:'天猫',      kind:'shop',  desc:'品牌旗舰 · 正品险',    color:'#FF0036', ink:'#fff', initial:'猫', link:'https://www.tmall.com' },
+  taobao:   { name:'淘宝',      kind:'shop',  desc:'店铺最全 · 价格分散',  color:'#FF5000', ink:'#fff', initial:'淘', link:'https://www.taobao.com' },
+  pdd:      { name:'拼多多',    kind:'shop',  desc:'百亿补贴 · 低价',      color:'#E02E24', ink:'#fff', initial:'拼', link:'https://www.pinduoduo.com' },
+  xhs:      { name:'小红书',    kind:'shop',  desc:'真实笔记口碑',         color:'#FF2442', ink:'#fff', initial:'小', link:'https://www.xiaohongshu.com' }
+};
+
+/* ---------------- 真实购买深链 ----------------
+   优先唤起 App 搜索页（带商品名），未装 App 时由 H5 兜底到网页搜索页。
+   深链只做「按商品名搜索」，不锁定具体 SKU —— 那需要平台 API。
+*/
+const enc = s => encodeURIComponent(String(s || ''));
+/* App 唤起：装了对应 App 的手机会直接打开搜索结果页 */
+const APP_DEEP = {
+  taobao:  q => 'taobao://s.taobao.com?q=' + enc(q),
+  tmall:   q => 'tmall://page.tm/search?q=' + enc(q),
+  jd:      q => 'openapp.jdmobile://virtual?params=' + enc(JSON.stringify({des:'productList',keyWord:q,from:'search',category:'jump'})),
+  pdd:     q => 'pinduoduo://com.xunmeng.pinduoduo/search_result.html?search_key=' + enc(q),
+  meituan: q => 'imeituan://www.meituan.com/search?q=' + enc(q),
+  eleme:   q => 'eleme://search?keyword=' + enc(q),
+  dianping:q => 'dianping://searchshoplist?keyword=' + enc(q),
+  xhs:     q => 'xhsdiscover://search/result?keyword=' + enc(q)
+};
+/* H5 网页兜底：没装 App / 桌面浏览器时打开网页搜索页 */
+const WEB_DEEP = {
+  taobao:  q => 'https://s.taobao.com/search?q=' + enc(q),
+  tmall:   q => 'https://list.tmall.com/search_product.htm?q=' + enc(q),
+  jd:      q => 'https://so.m.jd.com/ware/search.action?keyword=' + enc(q),
+  pdd:     q => 'https://mobile.yangkeduo.com/search_result.html?search_key=' + enc(q),
+  meituan: q => 'https://i.meituan.com/',
+  eleme:   q => 'https://h5.ele.me/',
+  dianping:q => 'https://m.dianping.com/',
+  xhs:     q => 'https://www.xiaohongshu.com/search_result?keyword=' + enc(q)
+};
+/* 品牌自有 App（瑞幸/喜茶/蜜雪/霸王茶姬/盒马）：无公开带参深链，落到官网，由官网引导下单 */
+const BRAND_SITE = {
+  luckin:'https://www.luckincoffee.com/', hema:'https://www.freshhema.com/',
+  heytea:'https://www.heytea.com/', mixue:'https://www.mxbc.com/', chagee:'https://www.chagee.com/'
+};
+/* 生成搜索词：优先用商品名去掉规格后缀；外卖用店铺名更易搜到下单入口 */
+function searchKey(it){
+  const raw = String(it.name || it.store || '');
+  const main = raw.split(/[·（(]/)[0].trim();
+  const app = APPS[it.app];
+  let key = (app && app.kind === 'local' && it.store)
+    ? String(it.store).split(/[·•]/)[0].trim() + ' ' + main
+    : main;
+  return (key || raw).slice(0, 40);
+}
+/* 计算某商品的主跳转链接与兜底链接 */
+function buyLinks(it){
+  const q = searchKey(it);
+  const id = it.app;
+  const deep = (APP_DEEP[id] && APP_DEEP[id](q)) || BRAND_SITE[id] || APPS[id].link;
+  const web  = (WEB_DEEP[id] && WEB_DEEP[id](q)) || BRAND_SITE[id] || APPS[id].link;
+  return { q, deep, web, brand: !APP_DEEP[id] };
+}
+
+const SCOPES = {
+  price:  { label:'价格与库存', short:'价格', tip:'商品标价、券后到手价、库存与配送费' },
+  sales:  { label:'销量与复购', short:'销量', tip:'月销量、复购率、门店经营数据' },
+  review: { label:'评价摘要',   short:'评价', tip:'好评率与评价要点（只读摘要，不留存原文）' },
+  trust:  { label:'店铺资质与售后', short:'资质', tip:'自营/旗舰标识、发票、7 天无理由与保修条款' },
+  order:  { label:'跳转下单',   short:'下单', tip:'携带商品与地址跳转到原 App，由你确认付款' }
+};
+/* 权限项按程序类型区分：电商才需要读「店铺资质」，外卖读它是没意义的 */
+const SCOPES_BY_KIND = {
+  local: ['price','sales','review','order'],
+  shop:  ['price','sales','review','trust','order']
+};
+const scopesOf = id => SCOPES_BY_KIND[(APPS[id] || {}).kind || 'local'];
+
+const state = {
+  authed: {
+    meituan: ['price','sales','review','order'],
+    eleme:   ['price','sales','review','order'],
+    luckin:  ['price','sales','review','order'],
+    mixue:   ['price','sales','review','order'],
+    jd:      ['price','sales','review','trust','order'],
+    tmall:   ['price','sales','review','trust','order'],
+    taobao:  ['price','sales','review','trust','order']
+    /* 拼多多故意留空：电商比价时它会作为「被挡在授权之外」的例子 */
+  },
+  compare: new Set(),
+  busy: false,
+  current: null,
+  lastAsk: null,
+  lock: true,
+  prefs: ['不吃香菜','工作日午餐','少糖','只看自营或旗舰']
+};
+
+/* ---------------- 场景数据 ---------------- */
+const SCEN = {
+  lunch: {
+    key:'lunch', label:'午餐', budget:30, budgetKind:'max',
+    rows:[['需求','午饭 · 想吃辣'],['预算','≤ ¥30'],['送达','25 分钟内'],['偏好','不要香菜（来自你的偏好）']],
+    weights:{price:.30, rep:.25, good:.25, sales:.20},
+    altCheap:{price:.45, rep:.20, good:.20, sales:.15},
+    note:'综合分 = 价格 30% + 复购 25% + 口碑 25% + 销量 20%',
+    sources:['meituan','eleme','jd','hema'],
+    srcCount:{meituan:'1,284 条', eleme:'2,031 条', jd:'860 条', hema:'412 条'},
+    storeCount:'6,200+',
+    etaCut:20,
+    chips:['更便宜一点','20 分钟内能到','换成清淡的'],
+    items:[
+      { id:'L1', app:'meituan', channel:'外卖', name:'青椒肉丝盖饭 + 例汤', store:'川味小馆 · 望京SOHO店',
+        dist:'0.8 km · 22 分钟', price:22.8, list:28, priceTag:'满25减5', unit:'/份',
+        sales:3268, repurchase:68, good:96, eta:22, etaText:'22 分',
+        quotes:[{u:'L**n',t:'锅气足，青椒是脆的，米饭不夹生',s:5},{u:'阿**白',t:'连点四天，微辣刚好，汤也不糊弄',s:5}],
+        risk:'3 条评价提到肉量偏少', etaValue:22 },
+      { id:'L2', app:'eleme', channel:'外卖', name:'招牌酸辣粉（宽粉 · 微辣）', store:'老碗 · 望京店',
+        dist:'1.2 km · 24 分钟', price:19.9, list:24, priceTag:'新客再减 3', unit:'/份',
+        sales:5612, repurchase:74, good:94, eta:24, etaText:'24 分',
+        quotes:[{u:'小**鱼',t:'酸辣够劲，粉有嚼劲，汤底不齁',s:5},{u:'M**o',t:'汤多粉少一点，但味道一直很稳',s:4}],
+        risk:'2 条评价提到配送途中汤会洒', etaValue:24 },
+      { id:'L3', app:'jd', channel:'秒送', name:'农家小炒肉双拼饭（可选辣度）', store:'湘里小厨 · 望京店',
+        dist:'1.6 km · 16 分钟', price:27.5, list:32, priceTag:'满30减4', unit:'/份',
+        sales:1846, repurchase:63, good:97, eta:16, etaText:'16 分',
+        quotes:[{u:'周**',t:'辣度能选，肉片厚实，送到还是热的',s:5}],
+        risk:'价格接近你设的预算上限', etaValue:16 },
+      { id:'L4', app:'hema', channel:'便当', name:'麻辣香锅便当（自有品牌）', store:'盒马 · 望京店',
+        dist:'2.1 km · 30 分钟', price:15.9, list:19.9, priceTag:'', unit:'/份',
+        sales:920, repurchase:58, good:91, eta:30, etaText:'30 分',
+        quotes:[{u:'Y**u',t:'十五块能吃这么多菜，性价比确实高',s:4}],
+        risk:'配送 30 分钟，可能超出你的时间要求', etaValue:30 }
+    ]
+  },
+  coffee: {
+    key:'coffee', label:'咖啡', budget:15, budgetKind:'max',
+    rows:[['需求','咖啡 · 别太甜'],['预算','≤ ¥15'],['口味','少糖 / 燕麦奶'],['时段','工作日下午']],
+    weights:{price:.30, rep:.20, good:.28, sales:.22},
+    altCheap:{price:.45, rep:.18, good:.22, sales:.15},
+    note:'综合分 = 价格 30% + 口碑 28% + 销量 22% + 复购 20%',
+    sources:['luckin','meituan','eleme','dianping'],
+    srcCount:{luckin:'96 条', meituan:'540 条', eleme:'780 条', dianping:'1,120 条'},
+    storeCount:'1,900+',
+    etaCut:15,
+    chips:['再便宜点','15 分钟内送到','换成不苦的'],
+    items:[
+      { id:'C1', app:'luckin', channel:'自提/外送', name:'生椰拿铁（少糖 · 冰）', store:'瑞幸咖啡 · 望京SOHO店',
+        dist:'0.3 km · 12 分钟', price:9.9, list:32, priceTag:'券后 9.9', unit:'/杯',
+        sales:128000, repurchase:81, good:95, eta:12, etaText:'12 分',
+        quotes:[{u:'K**i',t:'少糖版不齁，椰味还在，下午喝刚好',s:5},{u:'默**',t:'九块九这个价格没什么好挑的',s:5}],
+        risk:'早高峰出杯会慢 5-8 分钟', etaValue:12 },
+      { id:'C2', app:'meituan', channel:'外卖', name:'燕麦拿铁（中杯）', store:'Manner · 望京店',
+        dist:'0.9 km · 15 分钟', price:15, list:20, priceTag:'', unit:'/杯',
+        sales:4200, repurchase:69, good:96, eta:15, etaText:'15 分',
+        quotes:[{u:'wei**',t:'燕麦奶比牛奶清爽，豆子不酸',s:5}],
+        risk:'正好压在你的预算线上', etaValue:15 },
+      { id:'C3', app:'eleme', channel:'外卖', name:'燕麦拿铁（大杯）', store:'星巴克 · 望京店',
+        dist:'1.1 km · 18 分钟', price:33, list:37, priceTag:'', unit:'/杯',
+        sales:2100, repurchase:62, good:97, eta:18, etaText:'18 分',
+        quotes:[{u:'Lin**',t:'稳定发挥，大杯喝到下班',s:5}],
+        risk:'超出预算，价格项得分被扣得较多', etaValue:18 }
+    ]
+  },
+  tea: {
+    key:'tea', label:'茶饮', budget:20, budgetKind:'max',
+    rows:[['需求','奶茶 · 少糖'],['预算','≤ ¥20'],['送达','25 分钟内'],['偏好','不额外加料（来自你的偏好）']],
+    weights:{price:.28, rep:.24, good:.30, sales:.18},
+    altCheap:{price:.48, rep:.18, good:.20, sales:.14},
+    note:'综合分 = 口碑 30% + 价格 28% + 复购 24% + 销量 18%',
+    sources:['meituan','eleme','mixue','heytea','chagee'],
+    srcCount:{meituan:'3,410 条', eleme:'2,980 条', mixue:'1,760 条', heytea:'860 条', chagee:'720 条'},
+    storeCount:'2,400+',
+    etaCut:20,
+    chips:['更便宜一点','20 分钟内送到','只要少糖的','换成咖啡'],
+    items:[
+      { id:'T1', app:'meituan', channel:'外卖', name:'霸王茶姬 伯牙绝弦', store:'霸王茶姬 · 望京SOHO店',
+        dist:'1.1 km · 18 分钟', price:16.9, list:20, priceTag:'平台券 -3', unit:'/杯',
+        spec:'中杯 · 少糖 · 少冰', lowSugar:true,
+        sales:9800, repurchase:78, good:97, eta:18, etaText:'18 分',
+        quotes:[{u:'小**柚',t:'茶味比奶味重，少糖刚好，不齁',s:5},{u:'A**n',t:'连点一周，出杯速度稳定',s:5}],
+        risk:'中杯容量偏小，加珍珠要另付 ¥2', etaValue:18 },
+      { id:'T2', app:'eleme', channel:'外卖', name:'喜茶 多肉葡萄', store:'喜茶 · 望京店',
+        dist:'1.4 km · 22 分钟', price:19, list:25, priceTag:'新客立减 3', unit:'/杯',
+        spec:'大杯 · 标准糖 · 去冰', lowSugar:false,
+        sales:6200, repurchase:71, good:96, eta:22, etaText:'22 分',
+        quotes:[{u:'C**y',t:'果肉给得多，就是默认甜度偏高',s:4}],
+        risk:'默认标准糖，改少糖需备注，出杯会慢约 2 分钟', etaValue:22 },
+      { id:'T3', app:'mixue', channel:'自提/外送', name:'蜜雪冰城 珍珠奶茶', store:'蜜雪冰城 · 望京店',
+        dist:'0.4 km · 14 分钟', price:7, list:8, priceTag:'', unit:'/杯',
+        spec:'大杯 · 少糖 · 珍珠', lowSugar:true,
+        sales:42000, repurchase:64, good:90, eta:14, etaText:'14 分',
+        quotes:[{u:'j**k',t:'七块钱要什么自行车，甜度能选少糖就够了',s:4}],
+        risk:'糖度只有标准糖与少糖两档，去冰选项不稳定', etaValue:14 },
+      { id:'T4', app:'heytea', channel:'自提/外送', name:'喜茶 芝芝莓莓', store:'喜茶 · 望京SOHO店',
+        dist:'0.9 km · 20 分钟', price:21, list:29, priceTag:'会员券 -5', unit:'/杯',
+        spec:'中杯 · 少糖 · 少冰', lowSugar:true,
+        sales:3800, repurchase:66, good:95, eta:20, etaText:'20 分',
+        quotes:[{u:'M**o',t:'芝士奶盖厚，少糖也不寡淡',s:5}],
+        risk:'比常见 20 元档贵一点，奶盖不适合怕腻的人', etaValue:20 },
+      { id:'T5', app:'chagee', channel:'自提/外送', name:'霸王茶姬 万里木兰', store:'霸王茶姬 · 望京店',
+        dist:'0.7 km · 16 分钟', price:15, list:18, priceTag:'', unit:'/杯',
+        spec:'中杯 · 少糖', lowSugar:true,
+        sales:7600, repurchase:80, good:98, eta:16, etaText:'16 分',
+        quotes:[{u:'R**a',t:'复购最多的一杯，糖度选少糖最稳',s:5}],
+        risk:'门店高峰时段要排队，自提比外送快', etaValue:16 }
+    ]
+  }
+};
+
+/* ---------------- 购物：多平台 × 多品类 ----------------
+   电商和外卖不只是「多了几个 App」，比价的难点完全不同：
+   1) 同名商品规格不同，总价最低 ≠ 单价最低（抽纸 12 包 vs 27 包）
+   2) 到手价必须含运费，不包邮的低价是假便宜
+   3) 自营 / 官方旗舰 / 第三方个人店，售后保障差得很远
+   所以电商条目额外记录：规格、折合单价、运费、平台保障、差评关键词。 */
+
+const SHOP = {
+  dryer: {
+    key:'shop', product:'dryer', label:'吹风机', budget:300,
+    rows:[['需求','吹风机 · 家用'],['预算','≤ ¥300'],['关注','风力 / 噪音 / 保修'],['权重','耐用品：复购权重降到 8%']],
+    weights:{price:.32, rep:.08, good:.35, sales:.25},
+    altCheap:{price:.50, rep:.05, good:.25, sales:.20},
+    note:'耐用品复购率天然偏低，复购权重从 25% 降到 8%，口碑权重提到 35%',
+    sources:['jd','tmall','taobao','pdd'],
+    srcCount:{jd:'12,480 个', tmall:'3,260 个', taobao:'26,910 个', pdd:'31,400 个'},
+    countText:'4 个平台 · 79,000+ 个在售链接',
+    etaCut:48, etaCutText:'48 小时内发货',
+    chips:['再便宜点','差评集中在哪','只要官方旗舰'],
+    items:[
+      { id:'G1', app:'jd', channel:'自营', name:'小米 H501 高速吹风机', store:'京东自营 · 小米官方旗舰店',
+        dist:'自营仓发货 · 明日送达', price:249, list:299, priceTag:'PLUS 再减 10',
+        spec:'标配 + 2 个风嘴', ship:'包邮', guarantee:['自营','7 天无理由','一年保修'],
+        sales:86000, repurchase:31, good:96, etaText:'次日达', etaLabel:'到货', etaValue:24,
+        quotes:[{u:'t**8',t:'风量够，长发 6 分钟吹干，就是档位偏少',s:5},{u:'小**王',t:'比老款轻，噪音能接受',s:5}],
+        bad:['机身偏重','档位偏少','没有冷风键'],
+        risk:'11 条差评提到机身偏重，长发用户会觉得手腕累' },
+      { id:'G2', app:'tmall', channel:'官方旗舰', name:'松下 EH-NE6H 吹风机', store:'松下官方旗舰店',
+        dist:'品牌仓发货 · 次日达', price:269, list:329, priceTag:'店铺券 -30',
+        spec:'含集风嘴 + 礼盒装', ship:'包邮', guarantee:['官方旗舰','正品险','一年保修'],
+        sales:21000, repurchase:26, good:97, etaText:'次日达', etaLabel:'到货', etaValue:30,
+        quotes:[{u:'j**k',t:'风温稳，吹完不毛躁，礼盒送人也不跌份',s:5},{u:'R**a',t:'比国产贵，但用两年没出过问题',s:5}],
+        bad:['风量比宣传小','机身偏长','礼盒占地方'],
+        risk:'风量比同价位国产小一档，胜在温控稳' },
+      { id:'G3', app:'pdd', channel:'百亿补贴', name:'徕芬 SE Lite 高速吹风机', store:'徕芬数码专营店（第三方）',
+        dist:'48 小时内发货 · 偏远地区加时', price:209, list:399, priceTag:'百亿补贴',
+        spec:'官方标配 + 顺滑风嘴', ship:'包邮', guarantee:['百亿补贴','假一赔十'],
+        sales:120000, repurchase:24, good:93, etaText:'48 小时', etaLabel:'发货', etaValue:48,
+        quotes:[{u:'阿**',t:'和官方店一样的货，便宜四十，值',s:5},{u:'木**',t:'包装简陋，说明书是复印的',s:3}],
+        bad:['不开发票','包装简陋','保修要寄回原厂'],
+        risk:'第三方店铺，不开发票；保修寄回原厂约 15 天，急用不建议' },
+      { id:'G4', app:'taobao', channel:'个人卖家', name:'飞科 FH6370 吹风机', store:'个人店铺 · 评分 4.6',
+        dist:'标价 ¥171 + 运费 ¥8 = 到手 ¥179', price:179, list:259, priceTag:'含运费',
+        spec:'裸机 + 单风嘴', ship:'运费 ¥8 已计入', guarantee:[],
+        sales:3200, repurchase:12, good:88, etaText:'3 天', etaLabel:'到货', etaValue:72,
+        quotes:[{u:'y**g',t:'便宜是便宜，机身有划痕',s:3}],
+        bad:['收到旧款','包装破损','无发票','客服不回'],
+        risk:'个人卖家，无发票；2 条差评提到收到旧款或包装破损' }
+    ]
+  },
+  earbuds: {
+    key:'shop', product:'earbuds', label:'降噪耳机', budget:200,
+    rows:[['需求','降噪耳机 · 通勤'],['预算','≤ ¥200'],['关注','降噪 / 连接稳定 / 续航'],['权重','口碑权重 38%：耳机差评最伤人']],
+    weights:{price:.30, rep:.08, good:.38, sales:.24},
+    altCheap:{price:.50, rep:.05, good:.25, sales:.20},
+    note:'耳机退货率高于多数品类，口碑权重给到 38%，宁可贵 20 元也别买差评集中的',
+    sources:['jd','tmall','taobao','pdd'],
+    srcCount:{jd:'8,940 个', tmall:'2,180 个', taobao:'19,600 个', pdd:'24,300 个'},
+    countText:'4 个平台 · 55,000+ 个在售链接',
+    etaCut:48, etaCutText:'48 小时内发货',
+    chips:['再便宜点','差评集中在哪','只要官方旗舰'],
+    items:[
+      { id:'E1', app:'jd', channel:'自营', name:'漫步者 LolliPods Pro 2 降噪耳机', store:'京东自营 · 漫步者官方旗舰店',
+        dist:'自营仓发货 · 明日送达', price:179, list:229, priceTag:'PLUS 券后',
+        spec:'白色 · 含 3 套耳塞', ship:'包邮', guarantee:['自营','7 天无理由','一年保修'],
+        sales:64000, repurchase:28, good:95, etaText:'次日达', etaLabel:'到货', etaValue:24,
+        quotes:[{u:'L**u',t:'地铁里降噪够用，通话对方说听得很清',s:5},{u:'陈**',t:'戴两小时耳朵不胀，比上代强',s:5}],
+        bad:['低频一般','App 偶尔断连'],
+        risk:'4 条差评提到 App 偶尔断连，重连要几秒' },
+      { id:'E2', app:'tmall', channel:'官方旗舰', name:'小米 Redmi Buds 6 Pro', store:'小米官方旗舰店',
+        dist:'品牌仓发货 · 次日达', price:189, list:249, priceTag:'店铺券 -20',
+        spec:'星空黑 · 送硅胶保护套', ship:'包邮', guarantee:['官方旗舰','正品险','一年保修'],
+        sales:58000, repurchase:25, good:96, etaText:'次日达', etaLabel:'到货', etaValue:30,
+        quotes:[{u:'q**7',t:'同价位降噪算强的，音质偏清亮',s:5},{u:'果**',t:'和小米手机配对很快',s:5}],
+        bad:['触控太灵敏','耳塞偏硬'],
+        risk:'触控误触是这款最常见的差评点' },
+      { id:'E3', app:'pdd', channel:'百亿补贴', name:'倍思 Bowie M2s 降噪耳机', store:'倍思数码专营店（第三方）',
+        dist:'48 小时内发货', price:169, list:249, priceTag:'百亿补贴',
+        spec:'官方标配', ship:'包邮', guarantee:['百亿补贴','假一赔十'],
+        sales:210000, repurchase:22, good:92, etaText:'48 小时', etaLabel:'发货', etaValue:48,
+        quotes:[{u:'小**白',t:'一百七不到，降噪能打',s:5},{u:'阿**杰',t:'固件是旧的，连手机升级了半天',s:3}],
+        bad:['固件版本旧','不开发票','续航衰减'],
+        risk:'第三方店铺，固件为旧版本需自行升级；不开发票' },
+      { id:'E4', app:'taobao', channel:'拆封机', name:'索尼 WF-C500（拆封）', store:'个人店铺 · 评分 4.7',
+        dist:'标价 ¥141 + 运费 ¥8 = 到手 ¥149', price:149, list:219, priceTag:'含运费',
+        spec:'拆封 · 含原装配件', ship:'运费 ¥8 已计入', guarantee:[],
+        sales:5100, repurchase:14, good:87, etaText:'3 天', etaLabel:'到货', etaValue:72,
+        quotes:[{u:'k**o',t:'音质确实好，就是没有官方保修',s:4}],
+        bad:['序列号无法验证','无保修','耳塞非原装'],
+        risk:'拆封机，保修由店铺承担；序列号无法在官网验证' }
+    ]
+  },
+  tissue: {
+    key:'shop', product:'tissue', label:'抽纸', budget:60,
+    rows:[['需求','抽纸 · 囤货'],['预算','≤ ¥60'],['关注','折合单价 / 层数 / 是否掉屑'],['权重','快消：复购权重升到 28%']],
+    weights:{price:.34, rep:.28, good:.22, sales:.16},
+    altCheap:{price:.55, rep:.20, good:.15, sales:.10},
+    note:'快消品复购最能说明质量：复购权重从 8% 上调到 28%，价格仍占 34%',
+    sources:['jd','tmall','taobao','pdd'],
+    srcCount:{jd:'4,120 个', tmall:'1,860 个', taobao:'12,400 个', pdd:'18,900 个'},
+    countText:'4 个平台 · 37,000+ 个在售链接',
+    etaCut:48, etaCutText:'48 小时内发货',
+    chips:['再便宜点','按每包单价排','差评集中在哪'],
+    items:[
+      { id:'T1', app:'jd', channel:'自营', name:'洁柔 Face 3 层 100 抽 × 27 包', store:'京东自营 · 洁柔官方旗舰店',
+        dist:'自营仓发货 · 明日送达，整箱不占运费', price:39.9, list:59.9, priceTag:'满 2 件 9 折',
+        spec:'27 包 / 100 抽 · 3 层', per:'¥1.48/包', ship:'包邮',
+        guarantee:['自营','7 天无理由'], sales:210000, repurchase:62, good:97, etaText:'次日达', etaLabel:'到货', etaValue:24,
+        quotes:[{u:'大**',t:'不掉屑，湿水也不破，回购第三次了',s:5},{u:'c**y',t:'一箱能用两个月，单价划算',s:5}],
+        bad:['外箱偶有压痕','纸张偏薄'],
+        risk:'单包价格最低，但一次要买 27 包，占地方' },
+      { id:'T2', app:'tmall', channel:'官方旗舰', name:'维达 超韧 3 层 130 抽 × 24 包', store:'维达官方旗舰店',
+        dist:'品牌仓发货 · 次日达', price:45.9, list:59.9, priceTag:'店铺券 -14',
+        spec:'24 包 / 130 抽 · 3 层', per:'¥1.91/包', ship:'包邮',
+        guarantee:['官方旗舰','正品险'], sales:96000, repurchase:58, good:96, etaText:'次日达', etaLabel:'到货', etaValue:30,
+        quotes:[{u:'静**',t:'厚实，抽的时候不连张',s:5},{u:'F**n',t:'比超市便宜，就是箱子大',s:4}],
+        bad:['单包价偏高','包装占空间'],
+        risk:'每抽规格更大，单包单价偏高，但更厚实' },
+      { id:'T3', app:'pdd', channel:'百亿补贴', name:'植护 4 层 100 抽 × 12 包', store:'植护家居专营店（第三方）',
+        dist:'48 小时内发货', price:19.9, list:29.9, priceTag:'百亿补贴',
+        spec:'12 包 / 100 抽 · 4 层', per:'¥1.66/包', ship:'包邮',
+        guarantee:['百亿补贴'], sales:320000, repurchase:49, good:91, etaText:'48 小时', etaLabel:'发货', etaValue:48,
+        quotes:[{u:'便**',t:'十九块九能买十二包，宿舍够用',s:5},{u:'q**q',t:'有点薄，擦手会透',s:3}],
+        bad:['纸张偏薄','易破','不开发票'],
+        risk:'总价最低，但 12 包小规格折合 ¥1.66/包，比京东贵 12%' },
+      { id:'T4', app:'taobao', channel:'经销商', name:'心相印 3 层 120 抽 × 30 包', store:'纸品经销商 · 评分 4.7',
+        dist:'标价 ¥44.8 + 运费 ¥8 = 到手 ¥52.8', price:52.8, list:69.9, priceTag:'含运费',
+        spec:'30 包 / 120 抽 · 3 层', per:'¥1.76/包', ship:'运费 ¥8 已计入',
+        guarantee:[], sales:12000, repurchase:51, good:93, etaText:'3 天', etaLabel:'到货', etaValue:72,
+        quotes:[{u:'h**n',t:'和超市一样的东西，便宜一点',s:4}],
+        bad:['生产批次偏旧','无发票'],
+        risk:'经销商店铺，批次偏旧；运费 8 元把总价拉高了' }
+    ]
+  },
+  phone: {
+    key:'shop', product:'phone', label:'手机', budget:5000,
+    rows:[['需求','手机 · 日常使用'],['预算','≤ ¥5000'],['关注','存储 / 翻新 / 售后'],['权重','口碑权重 32%']],
+    weights:{price:.26, rep:.14, good:.32, sales:.28},
+    altCheap:{price:.48, rep:.10, good:.24, sales:.18},
+    camera:{P1:86, P2:95, P3:78, P4:91, P5:88, P6:84},
+    note:'手机复购周期长，复购率只占 14%；好评率和月售更能反映翻车概率，合计 60%',
+    sources:['jd','tmall','taobao','pdd'],
+    srcCount:{jd:'12,600 个', tmall:'8,400 个', taobao:'24,800 个', pdd:'18,200 个'},
+    countText:'4 个平台 · 64,000+ 个在售链接',
+    etaCut:72, etaCutText:'3 天内送达',
+    chips:['更便宜点','512GB 的','拍照好优先','只要官方旗舰','差评集中在哪'],
+    items:[
+      { id:'P1', app:'jd', channel:'自营', name:'小米 15 · 12GB+256GB', store:'京东自营 · 小米官方旗舰店',
+        dist:'自营仓发货 · 次日达', price:4599, list:5299, priceTag:'国补 15%',
+        spec:'12GB+256GB · 黑色', storage:'256GB', ship:'包邮',
+        guarantee:['自营','7 天无理由','一年质保'],
+        sales:128000, repurchase:36, good:96, etaText:'次日达', etaLabel:'送达', etaValue:24,
+        quotes:[{u:'数**码',t:'国补后四千五拿到，日常够用，散热比上一代好',s:5},{u:'L**y',t:'系统偶尔有推荐广告，能关掉',s:4}],
+        bad:['高负载发热','系统广告较多','贴膜偏难'],
+        risk:'游戏高负载会发热；256GB 不扩展，拍视频多建议直接上 512GB' },
+      { id:'P2', app:'tmall', channel:'官方旗舰', name:'vivo X200 · 12GB+256GB', store:'vivo 官方旗舰店',
+        dist:'品牌仓发货 · 2 天送达', price:4699, list:4999, priceTag:'店铺券 -300',
+        spec:'12GB+256GB · 钛色', storage:'256GB', ship:'包邮',
+        guarantee:['官方旗舰','正品险','7 天无理由'],
+        sales:74000, repurchase:33, good:95, etaText:'2 天', etaLabel:'送达', etaValue:48,
+        quotes:[{u:'拍**照',t:'人像和夜景很稳，电池一天一充没问题',s:5},{u:'小**鱼',t:'长焦弱光下一般，白天很好',s:4}],
+        bad:['弱光长焦一般','充电头功率偏低','曲面屏误触'],
+        risk:'长焦在弱光下表现一般，喜欢拍演唱会的话要再比较一下' },
+      { id:'P3', app:'pdd', channel:'百亿补贴', name:'iQOO 13 · 16GB+512GB', store:'iQOO 数码专营店（第三方）',
+        dist:'48 小时内发货', price:4199, list:4999, priceTag:'百亿补贴',
+        spec:'16GB+512GB · 黑色', storage:'512GB', ship:'包邮',
+        guarantee:['百亿补贴','假一赔十'],
+        sales:156000, repurchase:29, good:93, etaText:'48 小时', etaLabel:'发货', etaValue:72,
+        quotes:[{u:'游**戏',t:'16+512 这个价确实香，充电很快',s:5},{u:'阿**杰',t:'店铺不开发票，售后要走平台客服',s:3}],
+        bad:['不开发票','批次较杂','售后走第三方'],
+        risk:'第三方店铺不开发票；12 条差评提到售后流程比官方店慢' },
+      { id:'P4', app:'tmall', channel:'官方旗舰', name:'荣耀 Magic7 · 16GB+512GB', store:'荣耀官方旗舰店',
+        dist:'品牌仓发货 · 2 天送达', price:4999, list:5499, priceTag:'以旧换新 -500',
+        spec:'16GB+512GB · 麦浪绿', storage:'512GB', ship:'包邮',
+        guarantee:['官方旗舰','正品险','7 天无理由'],
+        sales:61000, repurchase:35, good:97, etaText:'2 天', etaLabel:'送达', etaValue:48,
+        quotes:[{u:'不**改名',t:'屏幕护眼舒服，512GB 不用天天清照片',s:5},{u:'R**n',t:'官方店以旧换新折得比别家多',s:5}],
+        bad:['曲面屏误触','原装壳偏滑','价格卡在 5000'],
+        risk:'正好卡在 ¥5000；以旧换新价需要旧机评估，实际到手价可能变动' },
+      { id:'P5', app:'taobao', channel:'个人卖家', name:'iPhone 16 · 128GB（美版无锁）', store:'个人店铺 · 评分 4.6',
+        dist:'标价 ¥4884 + 运费 ¥15 = 到手 ¥4899', price:4899, list:5999, priceTag:'含运费',
+        spec:'128GB · 白色', storage:'128GB', ship:'运费 ¥15 已计入', guarantee:[],
+        sales:3200, repurchase:8, good:85, etaText:'3 天', etaLabel:'到货', etaValue:72,
+        quotes:[{u:'海**淘',t:'比国行便宜一千，但保修得自己找',s:3}],
+        bad:['美版无国行保修','电池健康 92%','无发票'],
+        risk:'美版无国行保修，电池健康 92%；便宜的代价是售后基本要自己承担' },
+      { id:'P6', app:'jd', channel:'自营', name:'iPhone 16 · 128GB（国行）', store:'京东自营 · Apple 产品专营店',
+        dist:'自营仓发货 · 次日达', price:5699, list:5999, priceTag:'PLUS 券后',
+        spec:'128GB · 黑色', storage:'128GB', ship:'包邮',
+        guarantee:['自营','7 天无理由','一年质保'],
+        sales:99000, repurchase:41, good:97, etaText:'次日达', etaLabel:'送达', etaValue:24,
+        quotes:[{u:'果**粉',t:'国行保修省心，就是充电速度一般',s:5},{u:'M**',t:'128GB 拍视频两个月就满了',s:4}],
+        bad:['充电偏慢','128GB 不够用','价格超预算'],
+        risk:'国行保修最稳，但超出 ¥5000 预算；长期拍视频建议 256GB 起' }
+    ]
+  },
+  clothing: {
+    key:'shop', product:'clothing', label:'衣服鞋服', budget:300,
+    rows:[['需求','冲锋衣 · 日常通勤'],['预算','≤ ¥300'],['关注','防水 / 尺码 / 退换货'],['权重','退货率高：口碑权重 34%']],
+    weights:{price:.28, rep:.18, good:.34, sales:.20},
+    altCheap:{price:.50, rep:.10, good:.25, sales:.15},
+    note:'衣服尺码与色差退货率高，口碑权重给到 34%；复购率天然偏低，只占 18%',
+    sources:['jd','tmall','taobao','pdd'],
+    srcCount:{jd:'9,320 个', tmall:'5,180 个', taobao:'31,600 个', pdd:'28,400 个'},
+    countText:'4 个平台 · 74,000+ 个在售链接',
+    etaCut:48, etaCutText:'48 小时内发货',
+    chips:['更便宜点','要防水的','差评集中在哪','只要官方旗舰'],
+    items:[
+      { id:'W1', app:'jd', channel:'自营', name:'骆驼 三合一冲锋衣', store:'京东自营 · 骆驼官方旗舰店',
+        dist:'自营仓发货 · 明日送达', price:279, list:429, priceTag:'PLUS 券后',
+        spec:'L · 卡其 · 三合一', ship:'包邮', guarantee:['自营','7 天无理由','一年保修'],
+        waterproof:10000, fit:'版型偏大，建议小一码',
+        sales:48000, repurchase:22, good:95, etaText:'次日达', etaLabel:'到货', etaValue:24,
+        quotes:[{u:'徒**',t:'下雨天穿过两次，外层不渗水，内胆可拆',s:5},{u:'M**n',t:'按平时码买偏大，换货很快',s:4}],
+        bad:['版型偏大','拉链头偏小','配色偏暗'],
+        risk:'版型偏大，按平时的码数建议选小一码；自营退换很快' },
+      { id:'W2', app:'tmall', channel:'官方旗舰', name:'探路者 防水冲锋衣', store:'探路者官方旗舰店',
+        dist:'品牌仓发货 · 次日达', price:299, list:399, priceTag:'店铺券 -40',
+        spec:'M · 黑色 · 单层', ship:'包邮', guarantee:['官方旗舰','正品险','7 天无理由'],
+        waterproof:15000, fit:'尺码标准',
+        sales:26000, repurchase:25, good:96, etaText:'次日达', etaLabel:'到货', etaValue:30,
+        quotes:[{u:'山**',t:'防水比同价位强，透气略闷但能接受',s:5},{u:'阿**',t:'拉链偶尔卡一下，其他没问题',s:4}],
+        bad:['拉链卡顿','透气一般','收纳袋偏小'],
+        risk:'防水指数最高，但雨季通勤会觉得有点闷' },
+      { id:'W3', app:'pdd', channel:'百亿补贴', name:'伯希和 三合一冲锋衣', store:'伯希和户外专营店（第三方）',
+        dist:'48 小时内发货', price:239, list:499, priceTag:'百亿补贴',
+        spec:'XL · 灰蓝 · 三合一', ship:'包邮', guarantee:['百亿补贴','假一赔十'],
+        waterproof:8000, fit:'尺码偏小，建议大一码',
+        sales:96000, repurchase:18, good:92, etaText:'48 小时', etaLabel:'发货', etaValue:48,
+        quotes:[{u:'小**',t:'两百多买到三合一，性价比高',s:5},{u:'风**',t:'穿了三个月防水差了，客服说正常磨损',s:3}],
+        bad:['防水涂层衰减','不开发票','尺码偏小'],
+        risk:'第三方店铺不开发票；7 条差评提到防水涂层两三个月后衰减' },
+      { id:'W4', app:'taobao', channel:'个人卖家', name:'北面 冲锋衣（尾货）', store:'个人店铺 · 评分 4.6',
+        dist:'标价 ¥199 + 运费 ¥8 = 到手 ¥207', price:207, list:699, priceTag:'含运费',
+        spec:'L · 军绿 · 单层', ship:'运费 ¥8 已计入', guarantee:[],
+        waterproof:5000, fit:'尺码不明，建议先问卖家',
+        sales:3800, repurchase:9, good:87, etaText:'3 天', etaLabel:'到货', etaValue:72,
+        quotes:[{u:'t**y',t:'便宜，但洗标和吊牌对不上',s:3}],
+        bad:['疑似旧款','尺码不符','无发票','不支持退换'],
+        risk:'个人卖家尾货，不支持无理由退换；尺码与真伪都要自己核实' }
+    ]
+  }
+};
+
+/* 日用品场景的紧凑构造器：只写有差异的字段，公共默认值放这里 */
+function shopItem(app, name, price, sales, repurchase, good, more){
+  return Object.assign({
+    app, name, price, sales, repurchase, good,
+    channel:'第三方', store:'平台店铺', dist:'2 天送达',
+    list: Math.round(price * 1.35), priceTag:'', spec:'标准装', ship:'包邮',
+    guarantee:[], etaText:'2 天', etaLabel:'送达', etaValue:48,
+    quotes:[], bad:[], risk:''
+  }, more || {});
+}
+function shopScene(product, label, budget, note, items, opt){
+  opt = opt || {};
+  const prefix = product.slice(0, 1).toUpperCase();
+  const rows = opt.rows || [
+    ['需求', label + ' · 日常比价'],
+    ['预算', '≤ ¥' + budget],
+    ['关注', '价格 / 口碑 / 售后'],
+    ['权重', opt.weightText || '口碑权重 34%']
+  ];
+  return Object.assign({
+    key:'shop', product, label, budget, rows,
+    weights: opt.weights || { price:.30, rep:.16, good:.34, sales:.20 },
+    altCheap: opt.altCheap || { price:.70, rep:.04, good:.16, sales:.10 },
+    note, sources:['jd','tmall','taobao','pdd'],
+    srcCount: opt.srcCount || { jd:'6,200 个', tmall:'4,100 个', taobao:'18,600 个', pdd:'14,800 个' },
+    countText: opt.countText || '4 个平台 · 43,000+ 个在售链接',
+    etaCut: opt.etaCut || 72, etaCutText: opt.etaCutText || '3 天内送达',
+    chips: opt.chips || ['更便宜点','只要官方旗舰','差评集中在哪']
+  }, opt.extra || {}, {
+    items: items.map((a, i) => Object.assign({ id: prefix + (i + 1) }, a))
+  });
+}
+const I = shopItem, S = shopScene;
+/* 批量品类用的超紧凑构造器：价格、好评率由我们写，销量/复购按示意规则生成，
+   渠道与保障按平台默认给，具体规格和差评在每个条目里补 */
+function Q(app, name, price, good, more){
+  const channel = { jd:'自营', tmall:'官方旗舰', pdd:'百亿补贴', taobao:'个人卖家' }[app] || '第三方';
+  const sales = Math.max(800, Math.round(90000 / Math.sqrt(price)));
+  const rep = good >= 95 ? 38 : good >= 92 ? 30 : good >= 86 ? 18 : 8;
+  return I(app, name, price, sales, rep, good, Object.assign({
+    channel, store: app === 'jd' ? '京东自营' : app === 'tmall' ? '品牌官方旗舰店'
+      : app === 'pdd' ? '专营店（第三方）' : '个人店铺 · 评分 4.6',
+    dist: app === 'jd' ? '自营仓 · 次日达' : '2 天送达',
+    guarantee: app === 'jd' ? ['自营','7 天无理由']
+      : app === 'tmall' ? ['官方旗舰','正品险']
+      : app === 'pdd' ? ['百亿补贴','假一赔十'] : [],
+    etaText: app === 'jd' ? '次日达' : '2 天', etaValue: app === 'jd' ? 24 : 48
+  }, more || {}));
+}
+const B = (product, label, budget, note, defs, opt) =>
+  S(product, label, budget, note, defs.map(d => Q(d[0], d[1], d[2], d[3], d[4])), opt);
+
+Object.assign(SHOP, {
+  powerbank: S('powerbank','充电宝',200,
+    '充电宝先看 3C 认证与真实容量，复购率不是主要指标；比价时把标注容量和快充功率一起看',
+    [
+      I('jd','小米 20000mAh 22.5W 移动电源',149,92000,12,96,{ channel:'自营', store:'京东自营 · 小米官方旗舰店', dist:'自营仓 · 次日达', priceTag:'秒杀价', spec:'20000mAh · 22.5W', guarantee:['自营','3C 认证','一年质保'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'充**电',t:'给手机充三次还有余，自带线很方便',s:5}], bad:['机身偏重','自带线偏短'], risk:'20000mAh 接近登机上限，重量约 450g，随身带会觉得沉' }),
+      I('tmall','Anker 10000mAh 磁吸充电宝',189,43000,15,97,{ channel:'官方旗舰', store:'Anker 官方旗舰店', priceTag:'店铺券 -30', spec:'10000mAh · 磁吸 15W', guarantee:['官方旗舰','正品险','3C 认证'],
+        quotes:[{u:'果**粉',t:'吸在手机背面不挡手，质量放心',s:5}], bad:['容量偏小','价格偏高'], risk:'容量只有 10000mAh，适合日常通勤，不适合长途出门' }),
+      I('pdd','罗马仕 30000mAh 超级快充',99,156000,8,92,{ channel:'百亿补贴', store:'罗马仕数码专营店（第三方）', priceTag:'百亿补贴', spec:'30000mAh · 22.5W', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'外**出',t:'三万毫安确实耐用，就是重',s:4}], bad:['容量虚标争议','不开发票'], risk:'第三方店铺不开发票，26 条差评质疑实际容量；过重且不能带上飞机' }),
+      I('taobao','品胜 10000mAh（含运费）',109,6200,9,88,{ channel:'个人卖家', dist:'标价 ¥99 + 运费 ¥10 = 到手 ¥109', priceTag:'含运费', ship:'运费 ¥10 已计入', guarantee:[],
+        quotes:[{u:'小**店',t:'价格还行，包装很普通',s:3}], bad:['无 3C 标识','包装简陋'], risk:'页面没展示 3C 认证，个人卖家售后也不稳，不建议只图便宜' })
+    ], { weights:{ price:.34, rep:.08, good:.36, sales:.22 }, weightText:'安全认证优先：口碑权重 36%' }),
+
+  rice: S('rice','电饭煲',400,
+    '电饭煲是耐用品，复购率天然低；容量、内胆涂层和售后比低价更重要',
+    [
+      I('jd','美的 4L IH 电饭煲',349,58000,7,96,{ channel:'自营', store:'京东自营 · 美的官方旗舰店', dist:'自营仓 · 次日达', priceTag:'以旧换新 -50', spec:'4L · IH 加热', guarantee:['自营','一年质保','7 天无理由'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'煮**饭',t:'IH 加热煮饭均匀，4L 一家三口够用',s:5}], bad:['内胆偏薄','菜单按键偏多'], risk:'4L 适合 2-4 人，内胆偏薄，长期用要避免刮擦' }),
+      I('tmall','苏泊尔 4L 球釜电饭煲',399,41000,8,95,{ channel:'官方旗舰', store:'苏泊尔官方旗舰店', priceTag:'店铺券 -60', spec:'4L · 球釜内胆', guarantee:['官方旗舰','正品险','一年质保'],
+        quotes:[{u:'家**饭',t:'球釜内胆厚实，煮粥不溢锅',s:5}], bad:['体积偏大','预约键不好按'], risk:'机身比同容量款大一圈，小厨房要先量好台面' }),
+      I('pdd','小米 3L 智能电饭煲',229,87000,5,92,{ channel:'百亿补贴', store:'小米生活电器专营店（第三方）', priceTag:'百亿补贴', spec:'3L · 智能预约', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'米**粉',t:'连 App 很方便，这个价可以',s:4}], bad:['不开发票','内胆涂层争议'], risk:'第三方店铺不开发票，19 条差评提到内胆涂层一年后脱落' }),
+      I('taobao','九阳 5L 电饭煲（展示机）',269,2400,4,86,{ channel:'个人卖家', dist:'标价 ¥259 + 运费 ¥10 = 到手 ¥269', priceTag:'含运费', ship:'运费 ¥10 已计入', guarantee:[],
+        quotes:[{u:'便**宜',t:'看着新，用了一段时间没问题',s:3}], bad:['展示机','无发票','不支持退换'], risk:'展示机来源不明且不支持退换，内胆保修无法确认' })
+    ], { weights:{ price:.28, rep:.06, good:.38, sales:.28 }, weightText:'耐用品：复购权重降到 6%' }),
+
+  fryer: S('fryer','空气炸锅',400,
+    '空气炸锅好评率差距不大，真正拉开差距的是涂层脱落和温控不准等差评关键词',
+    [
+      I('jd','山本 5L 家用空气炸锅',329,76000,11,95,{ channel:'自营', store:'京东自营 · 山本官方旗舰店', dist:'自营仓 · 次日达', priceTag:'限时直降', spec:'5L · 触控款', guarantee:['自营','一年质保','7 天无理由'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'炸**鸡',t:'5L 一次能炸整只鸡，清洗也方便',s:5}], bad:['工作噪音偏大','拉手略松'], risk:'5L 容量大但机身占地方，工作时噪音约 60 分贝' }),
+      I('tmall','飞利浦 4.1L 空气炸锅',379,33000,9,96,{ channel:'官方旗舰', store:'飞利浦官方旗舰店', priceTag:'店铺券 -40', spec:'4.1L · 热风循环', guarantee:['官方旗舰','正品险','两年质保'],
+        quotes:[{u:'健**餐',t:'热风循环均匀，炸薯条不用翻面',s:5}], bad:['价格偏高','配件另买'], risk:'配套烤盘要另购，整机价格比同容量国产款高约 80 元' }),
+      I('pdd','九阳 5L 可视空气炸锅',249,132000,7,92,{ channel:'百亿补贴', store:'九阳厨房电器专营店（第三方）', priceTag:'百亿补贴', spec:'5L · 可视窗', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'小**厨',t:'能看到里面熟没熟，挺实用',s:4}], bad:['不开发票','温控偏差'], risk:'第三方店铺不开发票，14 条差评反映温控比标称低 10-15℃' }),
+      I('taobao','杂牌 4L 空气炸锅（含运费）',171,6100,3,84,{ channel:'个人卖家', dist:'标价 ¥159 + 运费 ¥12 = 到手 ¥171', priceTag:'含运费', ship:'运费 ¥12 已计入', guarantee:[],
+        quotes:[{u:'图**宜',t:'便宜是便宜，用两次涂层就花了',s:2}], bad:['涂层脱落','温控不准','无发票'], risk:'23 条差评提到内胆涂层脱落，个人店无质保，不建议买' })
+    ], { weights:{ price:.30, rep:.06, good:.38, sales:.26 }, weightText:'耐用品：复购权重降到 6%' }),
+
+  wash: S('wash','洗护用品',100,
+    '洗发水沐浴露复购率高，回购率能反映真实体验；同时要看容量和单位价格，别只看瓶数',
+    [
+      I('jd','海飞丝 去屑洗发水 750ml',69,180000,42,96,{ channel:'自营', store:'京东自营 · 宝洁官方旗舰店', dist:'自营仓 · 次日达', priceTag:'买一送一', spec:'750ml × 1 瓶', per:'¥0.09/ml', guarantee:['自营','正品保障','7 天无理由'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'去**屑',t:'头皮屑明显少了，头皮不紧绷',s:5}], bad:['香味偏浓','瓶身偏滑'], risk:'去屑款含有效成分，敏感头皮建议先小规格试用' }),
+      I('tmall','欧莱雅 透明质酸洗发水 500ml',89,92000,38,95,{ channel:'官方旗舰', store:'欧莱雅官方旗舰店', priceTag:'店铺券 -20', spec:'500ml × 1 瓶', per:'¥0.18/ml', guarantee:['官方旗舰','正品险'],
+        quotes:[{u:'干**发',t:'洗完不毛躁，留香自然',s:5}], bad:['单价偏高','瓶身较小'], risk:'500ml 折合单价约 ¥0.18/ml，比同品牌大瓶装贵近一倍' }),
+      I('pdd','清扬 去屑洗发水 1L',49,210000,35,92,{ channel:'百亿补贴', store:'清扬个护专营店（第三方）', priceTag:'百亿补贴', spec:'1L × 1 瓶', per:'¥0.05/ml', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'实**惠',t:'一升装用很久，性价比高',s:5}], bad:['不开发票','批次不一'], risk:'第三方店铺不开发票，8 条差评提到不同批次香味浓度不一样' }),
+      I('taobao','进口洗发水分装（含运费）',47,6800,11,82,{ channel:'个人卖家', dist:'标价 ¥39 + 运费 ¥8 = 到手 ¥47', priceTag:'含运费', ship:'运费 ¥8 已计入', spec:'500ml · 分装', guarantee:[],
+        quotes:[{u:'尝**鲜',t:'味道还行，就是不知道真假',s:3}], bad:['无中文标签','批次不明'], risk:'分装无中文标签，无法确认批次与真伪，敏感头皮不建议' })
+    ], { weights:{ price:.28, rep:.26, good:.34, sales:.12 }, weightText:'消耗品：复购权重提到 26%' }),
+
+  milk: S('milk','牛奶',80,
+    '牛奶复购率高、冷链要求也高；到手价要按每盒折合，临期和包装破损是主要差评点',
+    [
+      I('jd','伊利 金典纯牛奶 250ml×12',59,260000,58,97,{ channel:'自营', store:'京东自营 · 伊利官方旗舰店', dist:'冷链配送 · 次日达', priceTag:'限时秒杀', spec:'250ml × 12 盒', per:'¥4.9/盒', guarantee:['自营','冷链配送','7 天无理由'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'早**奶',t:'日期新鲜，冷链到手还是冰的',s:5}], bad:['箱子偏软','偶有破包'], risk:'冷链配送范围有限，偏远地区可能转普通快递' }),
+      I('tmall','蒙牛 特仑苏 250ml×12',69,210000,55,96,{ channel:'官方旗舰', store:'蒙牛官方旗舰店', priceTag:'店铺券 -10', spec:'250ml × 12 盒', per:'¥5.8/盒', guarantee:['官方旗舰','正品险','冷链配送'],
+        quotes:[{u:'营**养',t:'蛋白质含量高，孩子爱喝',s:5}], bad:['单价偏高','送礼盒占空间'], risk:'折合每盒 ¥5.8，比同规格金典贵约 ¥1，品牌溢价明显' }),
+      I('pdd','光明 纯牛奶 250ml×24',49,310000,51,93,{ channel:'百亿补贴', store:'光明乳品专营店（第三方）', priceTag:'百亿补贴', spec:'250ml × 24 盒', per:'¥2.0/盒', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'囤**货',t:'24 盒这个价很划算',s:5}], bad:['不开发票','日期偏旧'], risk:'第三方店铺不开发票，17 条差评提到生产日期比旗舰店旧 1-2 个月' }),
+      I('taobao','进口牛奶 1L×2（含运费）',68,14000,22,86,{ channel:'个人卖家', dist:'标价 ¥58 + 运费 ¥10 = 到手 ¥68', priceTag:'含运费', ship:'运费 ¥10 已计入', spec:'1L × 2 瓶', guarantee:[],
+        quotes:[{u:'进**口',t:'口感一般，日期不太新',s:3}], bad:['临期','无中文标签','包装凹陷'], risk:'临期商品且无中文标签，到手只剩约 20 天保质期' })
+    ], { weights:{ price:.28, rep:.30, good:.30, sales:.12 }, weightText:'高频消耗：复购权重提到 30%' }),
+
+  snacks: S('snacks','零食',80,
+    '零食口味差异大，好评率和回购率比单纯低价更能反映踩坑概率；大包装要看每份单价',
+    [
+      I('jd','三只松鼠 每日坚果 750g',69,190000,49,96,{ channel:'自营', store:'京东自营 · 三只松鼠官方旗舰店', dist:'自营仓 · 次日达', priceTag:'满减 -20', spec:'25g × 30 袋', per:'¥2.3/袋', guarantee:['自营','7 天无理由'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'办**室',t:'独立小袋方便分着吃，果干比例合适',s:5}], bad:['坚果偏碎','批次口味不一'], risk:'25g 小袋适合办公室，但坚果碎仁比例比罐装高' }),
+      I('tmall','良品铺子 零食大礼包',79,120000,45,95,{ channel:'官方旗舰', store:'良品铺子官方旗舰店', priceTag:'店铺券 -30', spec:'约 1.2kg 混合装', guarantee:['官方旗舰','正品险'],
+        quotes:[{u:'囤**货',t:'种类多，送人也拿得出手',s:5}], bad:['搭配不可选','膨化食品易碎'], risk:'礼包搭配固定不能换，长途运输后膨化食品偶有压碎' }),
+      I('pdd','百草味 坚果 500g',39,280000,41,92,{ channel:'百亿补贴', store:'百草味食品专营店（第三方）', priceTag:'百亿补贴', spec:'500g 罐装', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'划**算',t:'罐装这个价可以，就是日期一般',s:4}], bad:['不开发票','日期偏旧'], risk:'第三方店铺不开发票，12 条差评提到日期比官方店旧约 1 个月' }),
+      I('taobao','散装坚果（含运费）',37,9800,12,84,{ channel:'个人卖家', dist:'标价 ¥29 + 运费 ¥8 = 到手 ¥37', priceTag:'含运费', ship:'运费 ¥8 已计入', guarantee:[],
+        quotes:[{u:'尝**鲜',t:'便宜，但有几颗受潮了',s:2}], bad:['受潮','临期','无生产日期'], risk:'散装无完整生产日期，21 条差评提到受潮，不建议长期存放' })
+    ], { weights:{ price:.28, rep:.28, good:.32, sales:.12 }, weightText:'高频零食：复购权重提到 28%' }),
+
+  beauty: S('beauty','美妆个护',200,
+    '美妆品类好评率都在 90% 以上，分水岭是差评里的“无批号 / 色差 / 疑似假货”，渠道比低价更重要',
+    [
+      I('jd','薇诺娜 保湿面膜 20 片',159,76000,38,97,{ channel:'自营', store:'京东自营 · 薇诺娜官方旗舰店', dist:'自营仓 · 次日达', priceTag:'PLUS 券后', spec:'20 片 · 保湿款', guarantee:['自营','正品保障','7 天无理由'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'敏**肌',t:'敏感肌用着不刺痛，补水够',s:5}], bad:['单价偏高','精华液偏少'], risk:'单折合约 ¥8/片，比平价面膜贵，但成分和批次更透明' }),
+      I('tmall','珀莱雅 双抗精华 30ml',189,54000,41,96,{ channel:'官方旗舰', store:'珀莱雅官方旗舰店', priceTag:'店铺券 -30', spec:'30ml · 正装', guarantee:['官方旗舰','正品险','7 天无理由'],
+        quotes:[{u:'熬**夜',t:'用了一个月肤色均匀些，吸收快',s:5}], bad:['气味偏明显','泵头出液不均'], risk:'少数人报告初期轻微刺痛，建议先做局部测试' }),
+      I('pdd','欧莱雅 面膜 25 片',89,145000,33,92,{ channel:'百亿补贴', store:'欧莱雅个护专营店（第三方）', priceTag:'百亿补贴', spec:'25 片 · 混合款', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'划**算',t:'价格低，但型号和旗舰店不太一样',s:3}], bad:['不开发票','批次存疑','日期偏旧'], risk:'第三方店铺不开发票，31 条差评质疑批次与旗舰店不同' }),
+      I('taobao','代购口红（含运费）',135,3400,9,83,{ channel:'个人卖家', dist:'标价 ¥129 + 运费 ¥6 = 到手 ¥135', priceTag:'含运费', ship:'运费 ¥6 已计入', guarantee:[],
+        quotes:[{u:'代**购',t:'颜色好看，但没看到批号',s:2}], bad:['无批号','色差大','疑似假货'], risk:'无批号代购，色差和真伪纠纷高，售后基本无法保障' })
+    ], { weights:{ price:.22, rep:.22, good:.38, sales:.18 }, weightText:'口碑风险最高：口碑权重 38%' }),
+
+  lamp: S('lamp','台灯',150,
+    '台灯看的是照度与频闪，不是瓦数；无 3C 认证的低价款再便宜也不建议',
+    [
+      I('jd','明基 护眼台灯',149,48000,6,97,{ channel:'自营', store:'京东自营 · 明基官方旗舰店', dist:'自营仓 · 次日达', priceTag:'国补 15%', spec:'AA 级照度 · 可调色温', guarantee:['自营','3C 认证','两年质保'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'写**作业',t:'光线均匀不刺眼，孩子用着放心',s:5}], bad:['底座占地方','调光按钮偏硬'], risk:'底座较大，小书桌要留位置；价格接近预算上限' }),
+      I('tmall','孩视宝 AA 级学习台灯',139,32000,7,96,{ channel:'官方旗舰', store:'孩视宝官方旗舰店', priceTag:'店铺券 -20', spec:'AA 级照度 · 国 AA', guarantee:['官方旗舰','正品险','3C 认证'],
+        quotes:[{u:'家**长',t:'无可视频闪，自动调光挺灵',s:5}], bad:['灯臂偏短','插头偏大'], risk:'灯臂较短，大桌面工作时要配合台面位置' }),
+      I('pdd','雷士 LED 台灯',79,96000,4,92,{ channel:'百亿补贴', store:'雷士照明专营店（第三方）', priceTag:'百亿补贴', spec:'A 级照度', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'划**算',t:'亮度够用，就是照度不如 AA 级',s:4}], bad:['不开发票','照度只到 A 级'], risk:'只到 A 级照度，长时间阅读不如 AA 级舒服' }),
+      I('taobao','无名 LED 台灯（含运费）',47,5200,3,81,{ channel:'个人卖家', dist:'标价 ¥39 + 运费 ¥8 = 到手 ¥47', priceTag:'含运费', ship:'运费 ¥8 已计入', guarantee:[],
+        quotes:[{u:'便**宜',t:'灯是亮，但手机拍有条纹',s:2}], bad:['频闪明显','无 3C','无质保'], risk:'手机拍摄可见频闪，且无 3C 认证，长时间用眼风险高' })
+    ], { weights:{ price:.24, rep:.06, good:.42, sales:.28 }, weightText:'护眼优先：口碑权重 42%' }),
+
+  bag: S('bag','双肩包',200,
+    '双肩包看容量、背负和拉链耐久；复购率低，差评里的拉链与肩带问题更值得看',
+    [
+      I('jd','小米 简约双肩包 20L',129,88000,18,96,{ channel:'自营', store:'京东自营 · 小米官方旗舰店', dist:'自营仓 · 次日达', priceTag:'限时直降', spec:'20L · 电脑隔层', guarantee:['自营','一年质保','7 天无理由'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'通**勤',t:'15.6 寸电脑能装，背起来不闷',s:5}], bad:['底部偏软','口袋偏少'], risk:'底部无硬支撑，装重物会轻微下塌' }),
+      I('tmall','瑞士军刀 双肩包 25L',189,61000,16,95,{ channel:'官方旗舰', store:'瑞士军刀官方旗舰店', priceTag:'店铺券 -40', spec:'25L · 多隔层', guarantee:['官方旗舰','正品险','一年质保'],
+        quotes:[{u:'出**差',t:'隔层多，短途出差一包搞定',s:5}], bad:['自重偏重','logo 低调'], risk:'空包自重约 1.1kg，比轻量通勤包沉' }),
+      I('pdd','骆驼 登山双肩包 35L',99,132000,11,92,{ channel:'百亿补贴', store:'骆驼户外专营店（第三方）', priceTag:'百亿补贴', spec:'35L · 户外款', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'徒**步',t:'容量大，价格划算',s:4}], bad:['不开发票','肩带偏硬'], risk:'第三方店铺不开发票，户外款肩带偏硬，日常通勤会觉得累' }),
+      I('taobao','尾单双肩包（含运费）',67,4300,5,84,{ channel:'个人卖家', dist:'标价 ¥59 + 运费 ¥8 = 到手 ¥67', priceTag:'含运费', ship:'运费 ¥8 已计入', guarantee:[],
+        quotes:[{u:'便**宜',t:'看着还行，拉链有点卡',s:2}], bad:['拉链卡顿','线头多','无售后'], risk:'尾单来源不明，27 条差评提到拉链卡顿与走线粗糙' })
+    ], { weights:{ price:.24, rep:.10, good:.38, sales:.28 }, weightText:'耐用品：口碑权重 38%' }),
+
+  instant: S('instant','方便速食',50,
+    '方便速食复购率高，但要看每餐单价和日期；临期与包装破损是比低价更重要的差评点',
+    [
+      I('jd','三只松鼠 自热米饭 2 盒',39,210000,44,95,{ channel:'自营', store:'京东自营 · 三只松鼠官方旗舰店', dist:'自营仓 · 次日达', priceTag:'满减 -10', spec:'2 盒 · 米饭套餐', per:'¥19.5/份', guarantee:['自营','7 天无理由'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'加**班',t:'自热很方便，口味比泡面好',s:5}], bad:['发热包味重','盒子偏小'], risk:'发热包气味偏重，建议在通风处加热' }),
+      I('tmall','统一 汤达人 5 包',35,180000,48,95,{ channel:'官方旗舰', store:'统一官方旗舰店', priceTag:'店铺券 -8', spec:'5 包 · 豚骨拉面', per:'¥7.0/份', guarantee:['官方旗舰','正品险'],
+        quotes:[{u:'夜**宵',t:'汤底浓，回购很多次了',s:5}], bad:['面饼偏小','口味偏咸'], risk:'口味偏咸，配料表钠含量较高' }),
+      I('pdd','康师傅 红烧牛肉面 24 包',45,390000,52,93,{ channel:'百亿补贴', store:'康师傅食品专营店（第三方）', priceTag:'百亿补贴', spec:'24 包 · 整箱', per:'¥1.9/份', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'囤**货',t:'整箱便宜，就是口味老几样',s:4}], bad:['不开发票','日期偏旧'], risk:'第三方店铺不开发票，11 条差评提到日期比官方旗舰旧' }),
+      I('taobao','散装泡面（含运费）',27,12000,9,82,{ channel:'个人卖家', dist:'标价 ¥19 + 运费 ¥8 = 到手 ¥27', priceTag:'含运费', ship:'运费 ¥8 已计入', guarantee:[],
+        quotes:[{u:'临**期',t:'便宜是便宜，日期只剩十几天',s:2}], bad:['临期','包装破损','无发票'], risk:'临期且包装有压痕，个人店不支持退换' })
+    ], { weights:{ price:.30, rep:.30, good:.28, sales:.12 }, weightText:'高频速食：复购权重提到 30%' }),
+
+  water: S('water','饮用水',50,
+    '矿泉水按每瓶折合价对比，运费常常比水还贵；整箱更划算但要看配送范围',
+    [
+      I('jd','农夫山泉 550ml×24',35,410000,62,97,{ channel:'自营', store:'京东自营 · 农夫山泉官方旗舰店', dist:'自营仓 · 次日达', priceTag:'整箱特价', spec:'550ml × 24 瓶', per:'¥1.46/瓶', guarantee:['自营','7 天无理由'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'办**公',t:'整箱送到工位，日期新鲜',s:5}], bad:['箱子偏重','瓶身偏软'], risk:'整箱约 13kg，无电梯楼房送上楼可能要加钱' }),
+      I('tmall','怡宝 555ml×24',33,320000,59,96,{ channel:'官方旗舰', store:'怡宝官方旗舰店', priceTag:'店铺券 -6', spec:'555ml × 24 瓶', per:'¥1.38/瓶', guarantee:['官方旗舰','正品险'],
+        quotes:[{u:'日**常',t:'纯净水口感稳定，囤着放心',s:5}], bad:['配送慢一两天','箱子偶有湿损'], risk:'品牌仓发货比京东自营慢约 1 天，雨季外箱偶有受潮' }),
+      I('pdd','娃哈哈 596ml×24',25,520000,57,93,{ channel:'百亿补贴', store:'娃哈哈饮品专营店（第三方）', priceTag:'百亿补贴', spec:'596ml × 24 瓶', per:'¥1.04/瓶', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'划**算',t:'一块多一瓶，比便利店便宜多了',s:5}], bad:['不开发票','配送范围有限'], risk:'第三方店铺不开发票，部分偏远地区不配送' }),
+      I('taobao','进口气泡水 12 瓶（含运费）',38,8600,14,84,{ channel:'个人卖家', dist:'标价 ¥29 + 运费 ¥9 = 到手 ¥38', priceTag:'含运费', ship:'运费 ¥9 已计入', guarantee:[],
+        quotes:[{u:'尝**鲜',t:'瓶子好看，但运费快赶上水钱了',s:3}], bad:['运费高','无中文标签','日期偏旧'], risk:'运费占到了手价约 24%，且无中文标签' })
+    ], { weights:{ price:.34, rep:.28, good:.26, sales:.12 }, weightText:'高频饮水：价格权重提到 34%' }),
+
+  umbrella: S('umbrella','雨伞',60,
+    '雨伞看骨架和伞布，晴雨两用还要看防晒涂层；低价伞常坏在骨架和伞扣',
+    [
+      I('jd','天堂伞 自动折叠伞',49,78000,12,96,{ channel:'自营', store:'京东自营 · 天堂伞官方旗舰店', dist:'自营仓 · 次日达', priceTag:'满减 -10', spec:'三折 · 自动开合', guarantee:['自营','三个月质保'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'雨**天',t:'一键开合很方便，骨架结实',s:5}], bad:['收伞略费力','伞面偏小'], risk:'伞面直径约 95cm，两人共撑会略挤' }),
+      I('tmall','蕉下 防晒折叠伞',59,45000,10,95,{ channel:'官方旗舰', store:'蕉下官方旗舰店', priceTag:'店铺券 -15', spec:'五折 · UPF50+', guarantee:['官方旗舰','正品险'],
+        quotes:[{u:'夏**天',t:'防晒效果好，轻便好带',s:5}], bad:['抗风一般','价格偏高'], risk:'五折伞轻便但抗风弱，大风天建议别撑' }),
+      I('pdd','普通三折雨伞',29,190000,7,91,{ channel:'百亿补贴', store:'日用品专营店（第三方）', priceTag:'百亿补贴', spec:'三折 · 手动', guarantee:['百亿补贴','假一赔十'],
+        quotes:[{u:'备**用',t:'便宜，放车里不心疼',s:4}], bad:['不开发票','伞骨偏细'], risk:'第三方店铺不开发票，16 条差评提到大风天伞骨外翻' }),
+      I('taobao','9.9 包邮雨伞（含运费）',18,12000,4,82,{ channel:'个人卖家', dist:'标价 ¥9.9 + 运费 ¥8 = 到手 ¥18', priceTag:'含运费', ship:'运费 ¥8 已计入', guarantee:[],
+        quotes:[{u:'图**便',t:'用了两次伞扣就断了',s:2}], bad:['伞扣易断','伞骨变形','无售后'], risk:'运费占到手价约 44%，伞扣和伞骨差评集中，不建议长期用' })
+    ], { weights:{ price:.30, rep:.08, good:.38, sales:.24 }, weightText:'耐用品：复购权重降到 8%' }),
+
+  fruit: S('fruit','水果',100,
+    '生鲜水果的低价常常伴随坏果、个头小和临期；优先看坏果包赔、冷链和差评里的腐烂关键词',
+    [
+      I('jd','京鲜生 烟台红富士苹果 5 斤',49.9,128000,48,96,{ channel:'自营', store:'京东自营 · 京鲜生官方旗舰店', dist:'冷链配送 · 次日达', priceTag:'秒杀价', spec:'5 斤 · 单果 80mm+', guarantee:['自营','坏果包赔','冷链配送'], etaText:'次日达', etaValue:24,
+        quotes:[{u:'家**果',t:'脆甜多汁，坏果客服直接赔了',s:5},{u:'小**子',t:'个头比超市买的大一圈',s:5}],
+        bad:['个别碰伤','个头不均','箱子偏湿'], risk:'生鲜偶有运输碰伤，页面有坏果包赔；单果 80mm+ 不是特级果' }),
+      I('tmall','佳沛 阳光金果 12 粒',89,54000,42,95,{ channel:'官方旗舰', store:'佳沛官方旗舰店', priceTag:'店铺券 -20', spec:'12 粒 · 单果约 100g', guarantee:['官方旗舰','正品险','坏果包赔'],
+        quotes:[{u:'维**C',t:'甜度高，成熟度刚好，孩子爱吃',s:5}], bad:['单价偏高','成熟不均','偏酸'], risk:'折合每粒约 ¥7.4，比普通猕猴桃贵；11 条差评提到有 1-2 粒偏酸' }),
+      I('pdd','海南香蕉 10 斤',29.9,186000,39,92,{ channel:'百亿补贴', store:'鲜果专营店（第三方）', priceTag:'百亿补贴', spec:'10 斤 · 青果发货', guarantee:['百亿补贴','坏果包赔'],
+        quotes:[{u:'囤**货',t:'十斤这个价很划算，放几天就熟了',s:4}], bad:['不开发票','熟度不一','压伤'], risk:'第三方店铺不开发票；青果发货需自行催熟，19 条差评提到到货压伤' }),
+      I('taobao','智利车厘子 2 斤（含运费）',89.9,9800,21,84,{ channel:'个人卖家', dist:'标价 ¥79.9 + 运费 ¥10 = 到手 ¥89.9', priceTag:'含运费', ship:'运费 ¥10 已计入', spec:'2 斤 · J 级', guarantee:[],
+        quotes:[{u:'尝**鲜',t:'看着红，吃着有几颗发软',s:2}], bad:['腐烂果','个头偏小','无售后'], risk:'个人卖家无坏果包赔，26 条差评提到腐烂果与规格不符，不建议只图便宜' })
+    ], { weights:{ price:.28, rep:.28, good:.32, sales:.12 }, weightText:'生鲜：复购权重提到 28%，口碑 32%' }),
+
+  gloves: B('gloves','手套',80,'手套先分保暖 / 防晒 / 劳保，材质和触屏灵敏度比低价更重要',
+    [
+      ['jd','南极人 加绒触屏手套',39,95,{spec:'均码 · 黑色',bad:['起球','触屏不灵'],risk:'加绒款偏厚，精细操作不太方便'}],
+      ['tmall','优衣库 针织保暖手套',69,96,{spec:'M · 灰色',bad:['尺码偏小','线头多'],risk:'版型偏小，手大建议选大一码'}],
+      ['pdd','加厚保暖手套',19,91,{spec:'均码 · 加绒',bad:['掉毛','不开发票'],risk:'第三方店铺不开发票，14 条差评提到掉毛'}],
+      ['taobao','真皮手套（含运费）',59,84,{dist:'标价 ¥49 + 运费 ¥10 = 到手 ¥59',ship:'运费 ¥10 已计入',bad:['皮质偏硬','无售后'],risk:'个人卖家无退换，皮质偏硬需要磨合'}]
+    ], { weightText:'穿戴类：口碑权重 34%' }),
+
+  underwear: B('underwear','内衣',150,'内衣贴身，材质和尺码比低价重要；无质检报告的低价款不建议',
+    [
+      ['jd','优衣库 AIRism 内裤 3 条',99,96,{spec:'L · 三条装',bad:['面料偏薄','腰头偏紧'],risk:'版型偏修身，介意勒腰建议大一码'}],
+      ['tmall','蕉内 无痕内衣',129,97,{spec:'M · 肤色',bad:['尺码偏小','价格偏高'],risk:'无痕款支撑力一般，适合日常不适合运动'}],
+      ['pdd','纯棉内裤 4 条装',39,92,{spec:'XL · 四条装',bad:['不开发票','批次不一'],risk:'第三方店铺不开发票，11 条差评提到不同批次松紧不一'}],
+      ['taobao','蕾丝内衣（含运费）',89,84,{dist:'标价 ¥79 + 运费 ¥10 = 到手 ¥89',ship:'运费 ¥10 已计入',bad:['无质检报告','钢圈移位','无售后'],risk:'无质检报告，钢圈移位差评集中，不建议长期穿'}]
+    ], { weights:{ price:.24, rep:.22, good:.40, sales:.14 }, weightText:'贴身衣物：口碑权重 40%' }),
+
+  socks: B('socks','袜子',60,'袜子看含棉量和袜口松紧；复购率高，回购反馈比低价更能说明问题',
+    [
+      ['jd','耐克 运动袜 3 双',49,96,{spec:'M · 黑白灰',bad:['袜口偏紧','价格偏高'],risk:'包裹感强，脚踝偏粗的人会觉得勒'}],
+      ['tmall','蕉内 5 双装船袜',59,96,{spec:'均码 · 5 双',bad:['容易滑跟','颜色偏少'],risk:'薄款夏天穿合适，冬天不够保暖'}],
+      ['pdd','纯棉袜 10 双装',19,91,{spec:'均码 · 10 双',bad:['不开发票','含棉量存疑'],risk:'第三方店铺不开发票，页面未标注具体含棉量'}],
+      ['taobao','船袜（含运费）',27,83,{dist:'标价 ¥19 + 运费 ¥8 = 到手 ¥27',ship:'运费 ¥8 已计入',bad:['滑跟','脱线','无售后'],risk:'运费占到手价约 30%，18 条差评提到滑跟和脱线'}]
+    ], { weights:{ price:.28, rep:.28, good:.32, sales:.12 }, weightText:'高频消耗：复购权重 28%' }),
+
+  hats: B('hats','帽子',100,'帽子看版型和防晒指数；渔夫帽、棒球帽、保暖帽用途不同，别只比价格',
+    [
+      ['jd','卡蒙 防晒渔夫帽',79,96,{spec:'均码 · 卡其',bad:['帽檐偏软','色差'],risk:'帽檐偏软，大风天容易塌'}],
+      ['tmall','蕉下 遮阳帽 UPF50+',99,97,{spec:'均码 · 米白',bad:['价格偏高','闷热'],risk:'防晒好但夏天长时间戴会闷'}],
+      ['pdd','纯棉棒球帽',29,91,{spec:'均码 · 黑色',bad:['不开发票','印花脱落'],risk:'第三方店铺不开发票，9 条差评提到印花洗后脱落'}],
+      ['taobao','羊毛保暖帽（含运费）',49,84,{dist:'标价 ¥39 + 运费 ¥10 = 到手 ¥49',ship:'运费 ¥10 已计入',bad:['掉毛','弹性差'],risk:'羊毛款掉毛明显，深色衣服要小心'}]
+    ]),
+
+  scarf: B('scarf','围巾',100,'围巾看材质与起球情况；羊绒和仿羊绒价格差很大，别被“羊绒感”误导',
+    [
+      ['jd','优衣库 羊毛围巾',99,96,{spec:'180cm · 灰色',bad:['起球','扎脖子'],risk:'含羊毛但不是纯羊绒，敏感皮肤建议先试戴'}],
+      ['tmall','恒源祥 羊绒围巾',89,95,{spec:'180cm · 驼色',bad:['厚度一般','色差'],risk:'这个价位多为混纺，页面标注要仔细看'}],
+      ['pdd','仿羊绒围巾',29,90,{spec:'均码 · 多色',bad:['不开发票','掉毛'],risk:'第三方店铺不开发票，21 条差评提到掉毛'}],
+      ['taobao','真丝丝巾（含运费）',39,83,{dist:'标价 ¥29 + 运费 ¥10 = 到手 ¥39',ship:'运费 ¥10 已计入',bad:['薄透','勾丝','无售后'],risk:'丝巾偏薄易勾丝，个人店无售后'}]
+    ]),
+
+  shoes: B('shoes','鞋子',300,'鞋子按用途分跑鞋 / 板鞋 / 靴子，尺码和退货政策比低价更关键',
+    [
+      ['jd','安踏 缓震跑鞋',259,96,{spec:'42 码 · 黑白',bad:['码数偏小','鞋底偏硬'],risk:'建议按平时码选大一码，自营退换较快'}],
+      ['tmall','李宁 驭风跑鞋',289,96,{spec:'42 码 · 蓝色',bad:['鞋面偏闷','价格偏高'],risk:'夏天穿透气一般，适合秋冬通勤跑'}],
+      ['pdd','回力 帆布板鞋',99,92,{spec:'42 码 · 米白',bad:['不开发票','鞋底开胶'],risk:'第三方店铺不开发票，13 条差评提到鞋底开胶'}],
+      ['taobao','复古板鞋（含运费）',119,85,{dist:'标价 ¥109 + 运费 ¥10 = 到手 ¥119',ship:'运费 ¥10 已计入',bad:['尺码不准','鞋型偏窄','无售后'],risk:'个人卖家尺码表不准，退换运费要自己承担'}]
+    ], { weightText:'鞋服：口碑权重 34%' }),
+
+  slippers: B('slippers','拖鞋',80,'拖鞋看鞋底防滑和材质气味；EVA 轻便，皮拖耐穿但要注意鞋底',
+    [
+      ['jd','洁丽雅 居家拖鞋',39,95,{spec:'40-41 · 灰色',bad:['鞋底偏硬','有异味'],risk:'新鞋有轻微塑料味，通风一两天会散'}],
+      ['tmall','卡骆驰 洞洞鞋',79,96,{spec:'42 码 · 白色',bad:['价格偏高','鞋带易断'],risk:'正品渠道放心，但鞋带扣是易损件'}],
+      ['pdd','EVA 防滑拖鞋',19,91,{spec:'40-41 · 多色',bad:['不开发票','防滑一般'],risk:'第三方店铺不开发票，浴室使用要留意防滑'}],
+      ['taobao','真皮拖鞋（含运费）',49,84,{dist:'标价 ¥39 + 运费 ¥10 = 到手 ¥49',ship:'运费 ¥10 已计入',bad:['皮质偏硬','鞋底打滑','无售后'],risk:'个人卖家无售后，皮底遇水容易打滑'}]
+    ]),
+
+  bedding: B('bedding','床品',200,'床品看支数和面料，40 支与 60 支手感差很多；贴身床品优先看质检',
+    [
+      ['jd','富安娜 纯棉四件套',199,96,{spec:'1.8m 床 · 40 支',bad:['缩水','色差'],risk:'纯棉第一次洗会轻微缩水，按说明水温洗'}],
+      ['tmall','罗莱 60 支四件套',189,96,{spec:'1.8m 床 · 60 支',bad:['床单偏薄','价格偏高'],risk:'60 支手感顺滑但偏薄，冬天要加床笠'}],
+      ['pdd','水洗棉四件套',99,91,{spec:'1.8m 床',bad:['不开发票','起球'],risk:'第三方店铺不开发票，16 条差评提到洗后起球'}],
+      ['taobao','记忆枕（含运费）',89,84,{dist:'标价 ¥79 + 运费 ¥10 = 到手 ¥89',ship:'运费 ¥10 已计入',bad:['枕芯偏软','气味大','无售后'],risk:'记忆棉开封气味明显，个人店无退换'}]
+    ], { weights:{ price:.26, rep:.20, good:.38, sales:.16 }, weightText:'贴身床品：口碑权重 38%' }),
+
+  cookware: B('cookware','锅具',300,'锅具按材质选：不粘锅省心但涂层会老化，铁锅耐用但要养锅',
+    [
+      ['jd','苏泊尔 不粘炒锅 32cm',199,96,{spec:'32cm · 带盖',bad:['涂层划痕','手柄松动'],risk:'避免金属铲，涂层寿命约 2-3 年'}],
+      ['tmall','双立人 不锈钢汤锅',279,96,{spec:'22cm · 5L',bad:['锅体偏重','价格偏高'],risk:'不锈钢锅体较重，倒汤要小心'}],
+      ['pdd','麦饭石炒锅 30cm',89,91,{spec:'30cm · 带盖',bad:['不开发票','涂层脱落'],risk:'第三方店铺不开发票，22 条差评提到涂层脱落'}],
+      ['taobao','传统铁锅（含运费）',129,84,{dist:'标价 ¥119 + 运费 ¥10 = 到手 ¥129',ship:'运费 ¥10 已计入',bad:['需要开锅','易生锈','无售后'],risk:'铁锅需要自己开锅养锅，不适合怕麻烦的人'}]
+    ], { weights:{ price:.28, rep:.06, good:.38, sales:.28 }, weightText:'耐用品：复购权重降到 6%' }),
+
+  storage: B('storage','收纳',100,'收纳用品看尺寸是否匹配和承重；折叠款省空间但耐久性一般',
+    [
+      ['jd','收纳箱 3 个装',79,95,{spec:'56×40×32cm · 3 个',bad:['卡扣偏脆','异味'],risk:'卡扣是易损件，别装太重'}],
+      ['tmall','爱丽思 收纳盒',89,96,{spec:'52×35×28cm',bad:['价格偏高','盖子偏软'],risk:'尺寸别只看容量，先量好柜子深度'}],
+      ['pdd','折叠收纳箱',39,91,{spec:'50×35×25cm',bad:['不开发票','承重一般'],risk:'第三方店铺不开发票，承重比硬箱弱'}],
+      ['taobao','布艺收纳袋（含运费）',29,83,{dist:'标价 ¥19 + 运费 ¥10 = 到手 ¥29',ship:'运费 ¥10 已计入',bad:['拉链卡顿','布料薄','无售后'],risk:'运费占到手价约 34%，拉链差评集中'}]
+    ]),
+
+  cleaning: B('cleaning','清洁用品',80,'清洁用品看单位价格和刺激性；消毒液、洁厕剂要留意成分和通风',
+    [
+      ['jd','蓝月亮 洗洁精 2 瓶',39,96,{spec:'1kg × 2 瓶',bad:['香味偏浓','瓶口漏液'],risk:'香味偏浓，敏感人群建议戴手套'}],
+      ['tmall','威猛先生 浴室清洁剂',59,95,{spec:'500ml × 2 瓶',bad:['气味刺鼻','需戴手套'],risk:'酸性清洁剂，使用时务必通风'}],
+      ['pdd','垃圾袋 100 只',19,91,{spec:'45×50cm · 100 只',bad:['不开发票','厚度不足'],risk:'第三方店铺不开发票，18 条差评提到袋子偏薄'}],
+      ['taobao','拖把（含运费）',49,83,{dist:'标价 ¥39 + 运费 ¥10 = 到手 ¥49',ship:'运费 ¥10 已计入',bad:['杆子松动','海绵掉屑','无售后'],risk:'个人卖家无售后，杆子连接处容易松'}]
+    ], { weights:{ price:.30, rep:.28, good:.30, sales:.12 }, weightText:'高频消耗：复购权重 28%' }),
+
+  cup: B('cup','水杯',100,'保温杯看保温时长和内胆材质；玻璃杯看耐热骤变，别只看容量',
+    [
+      ['jd','膳魔师 保温杯 500ml',89,97,{spec:'500ml · 不锈钢',bad:['杯盖难洗','价格偏高'],risk:'杯盖结构复杂，清洗要拆开晾干'}],
+      ['tmall','星巴克 马克杯 355ml',99,96,{spec:'355ml · 陶瓷',bad:['不能保温','易碎'],risk:'陶瓷杯不适合车载和户外'}],
+      ['pdd','双层玻璃杯 2 只',29,91,{spec:'400ml × 2 只',bad:['不开发票','杯壁偏薄'],risk:'第三方店铺不开发票，杯壁薄要避免骤冷骤热'}],
+      ['taobao','陶瓷杯（含运费）',39,84,{dist:'标价 ¥29 + 运费 ¥10 = 到手 ¥39',ship:'运费 ¥10 已计入',bad:['釉面不均','有瑕疵','无售后'],risk:'釉面不均，个人店不支持退换'}]
+    ]),
+
+  toothcare: B('toothcare','口腔护理',100,'牙膏牙刷看功效与刷头尺寸；电动牙刷要确认刷头能不能长期买到',
+    [
+      ['jd','云南白药 牙膏 2 支',59,96,{spec:'210g × 2 支',bad:['薄荷味偏冲','膏体偏稀'],risk:'薄荷味较冲，敏感口腔慎选'}],
+      ['tmall','舒客 电动牙刷',99,95,{spec:'声波款 · 白色',bad:['刷头另买','震感偏强'],risk:'替换刷头要另买，确认型号长期有货'}],
+      ['pdd','牙膏 3 支装',29,91,{spec:'120g × 3 支',bad:['不开发票','批次偏旧'],risk:'第三方店铺不开发票，批次比官方店旧'}],
+      ['taobao','牙线棒（含运费）',19,84,{dist:'标价 ¥9.9 + 运费 ¥9 = 到手 ¥19',ship:'运费 ¥9 已计入',bad:['线易断','运费高','无售后'],risk:'运费接近商品价格，线材容易断'}]
+    ], { weights:{ price:.28, rep:.30, good:.30, sales:.12 }, weightText:'高频消耗：复购权重 30%' }),
+
+  digital: B('digital','数码配件',200,'数据线看快充协议，充电器看认证；低价线材常常虚标功率',
+    [
+      ['jd','绿联 100W 编织数据线',49,97,{spec:'1.5m · Type-C',bad:['接头偏大','线偏硬'],risk:'买前确认设备支持的快充协议'}],
+      ['tmall','Anker 65W 氮化镓充电器',159,97,{spec:'65W · 双口',bad:['价格偏高','插脚偏紧'],risk:'双口同时用会降功率，单口才是满速'}],
+      ['pdd','键盘鼠标套装',99,92,{spec:'104 键 · 有线',bad:['不开发票','按键偏涩'],risk:'第三方店铺不开发票，键盘手感偏硬'}],
+      ['taobao','手机壳（含运费）',29,84,{dist:'标价 ¥19 + 运费 ¥10 = 到手 ¥29',ship:'运费 ¥10 已计入',bad:['开孔不准','材质发黄','无售后'],risk:'开孔偏差和发黄差评集中，个人店无退换'}]
+    ], { weights:{ price:.28, rep:.12, good:.38, sales:.22 }, weightText:'安全相关：口碑权重 38%' }),
+
+  stationery: B('stationery','文具',60,'文具按使用频率看手感与顺滑度；笔记本别和“笔记本电脑”混为一谈',
+    [
+      ['jd','晨光 中性笔 20 支',29,96,{spec:'0.5mm · 黑色',bad:['断墨','笔盖松'],risk:'0.5mm 出墨偏细，速写会断墨'}],
+      ['tmall','Moleskine 笔记本',59,96,{spec:'A5 · 方格',bad:['价格偏高','纸张偏薄'],risk:'品牌溢价明显，铅笔容易透纸'}],
+      ['pdd','文件夹 10 个',19,91,{spec:'A4 · 10 个',bad:['不开发票','夹子易断'],risk:'第三方店铺不开发票，夹子比品牌款脆'}],
+      ['taobao','胶带 5 卷（含运费）',15,83,{dist:'标价 ¥7 + 运费 ¥8 = 到手 ¥15',ship:'运费 ¥8 已计入',bad:['粘性差','运费高','无售后'],risk:'运费超过商品本身，粘性一般'}]
+    ]),
+
+  baby: B('baby','母婴用品',200,'母婴用品优先看质检与尺码；纸尿裤要注意漏尿和红屁屁反馈',
+    [
+      ['jd','帮宝适 纸尿裤 L 码',159,97,{spec:'L 码 · 54 片',bad:['漏尿','腰贴偏硬'],risk:'体型偏胖宝宝建议选大一码'}],
+      ['tmall','贝亲 宽口径奶瓶',129,97,{spec:'240ml · PPSU',bad:['刻度易掉','价格偏高'],risk:'PPSU 耐高温但刻度会磨损'}],
+      ['pdd','婴儿湿巾 10 包',39,92,{spec:'80 抽 × 10 包',bad:['不开发票','偏干'],risk:'第三方店铺不开发票，湿巾偏干'}],
+      ['taobao','辅食碗（含运费）',49,84,{dist:'标价 ¥39 + 运费 ¥10 = 到手 ¥49',ship:'运费 ¥10 已计入',bad:['吸盘不牢','材质存疑','无售后'],risk:'吸盘吸不住桌面，材质无检测报告'}]
+    ], { weights:{ price:.22, rep:.26, good:.42, sales:.10 }, weightText:'母婴安全：口碑权重 42%' }),
+
+  pet: B('pet','宠物用品',150,'宠物食品看配方和批次；猫砂看结团与粉尘，差评比好评更有信息量',
+    [
+      ['jd','皇家 猫粮 2kg',139,97,{spec:'成猫 · 2kg',bad:['油量大','颗粒偏硬'],risk:'换粮要循序渐进，别一次全换'}],
+      ['tmall','伟嘉 猫粮 1.5kg',99,95,{spec:'成猫 · 1.5kg',bad:['口味单一','包装偏软'],risk:'挑食猫可能不接受单一口味'}],
+      ['pdd','豆腐猫砂 10kg',39,91,{spec:'10kg · 豆腐砂',bad:['不开发票','粉尘大'],risk:'第三方店铺不开发票，粉尘反馈较多'}],
+      ['taobao','宠物零食（含运费）',29,83,{dist:'标价 ¥19 + 运费 ¥10 = 到手 ¥29',ship:'运费 ¥10 已计入',bad:['无生产日期','批次不明','无售后'],risk:'无完整生产日期，不建议长期喂'}]
+    ], { weights:{ price:.24, rep:.26, good:.38, sales:.12 }, weightText:'宠物入口：口碑权重 38%' }),
+
+  watch: B('watch','手表',500,'手表分智能手环和传统腕表；防水等级与售后网点比外观更值得比',
+    [
+      ['jd','小米手环 9',249,96,{spec:'NFC 版 · 黑色',bad:['屏幕偏小','表带易脏'],risk:'手环不是手表，腕围大的人会觉得小'}],
+      ['tmall','卡西欧 石英手表',399,96,{spec:'42mm · 钢带',bad:['钢带偏重','防水一般'],risk:'生活防水不可游泳佩戴'}],
+      ['pdd','智能手表 运动款',129,91,{spec:'44mm · 黑色',bad:['不开发票','数据不准'],risk:'第三方店铺不开发票，心率数据偏差反馈多'}],
+      ['taobao','机械表（含运费）',199,83,{dist:'标价 ¥189 + 运费 ¥10 = 到手 ¥199',ship:'运费 ¥10 已计入',bad:['走时不准','无保修','来源不明'],risk:'个人卖家无保修，走时误差大'}]
+    ], { weights:{ price:.24, rep:.10, good:.40, sales:.26 }, weightText:'耐用品：口碑权重 40%' }),
+
+  camera: B('camera','相机',3000,'相机看传感器和镜头群；二手与翻新要重点核对快门数和保修',
+    [
+      ['jd','索尼 ZV-1 II 卡片机',2899,96,{spec:'1 英寸 · 24-70mm',bad:['续航一般','无取景器'],risk:'适合 Vlog，长途拍摄要备电池'}],
+      ['tmall','佳能 EOS 卡片机',1999,95,{spec:'2000 万像素 · 黑色',bad:['弱光一般','镜头偏暗'],risk:'夜景表现普通，适合白天出行'}],
+      ['pdd','运动相机 4K',899,91,{spec:'4K · 防水壳',bad:['不开发票','防抖一般'],risk:'第三方店铺不开发票，防抖不如旗舰款'}],
+      ['taobao','二手微单（含运费）',1699,82,{dist:'标价 ¥1689 + 运费 ¥10 = 到手 ¥1699',ship:'运费 ¥10 已计入',bad:['快门数不明','无保修','成色争议'],risk:'个人卖家无保修，快门数和成色只能靠卖家描述'}]
+    ], { weights:{ price:.24, rep:.08, good:.42, sales:.26 }, weightText:'高价耐用品：口碑权重 42%' }),
+
+  books: B('books','图书',100,'图书看版本和印刷；教辅要注意年份，二手书要确认笔记和缺页',
+    [
+      ['jd','《人类简史》精装版',49,97,{spec:'精装 · 单册',bad:['翻译争议','封面易折'],risk:'不同译者版本差异大，买前确认作者和译者'}],
+      ['tmall','三联书店 套装',89,96,{spec:'全 3 册 · 平装',bad:['纸张偏薄','盒子易破'],risk:'套装纸盒运输容易压坏'}],
+      ['pdd','教辅书 3 本',29,91,{spec:'3 本 · 平装',bad:['不开发票','版本过旧'],risk:'第三方店铺不开发票，教辅年份要看清'}],
+      ['taobao','二手书（含运费）',25,82,{dist:'标价 ¥17 + 运费 ¥8 = 到手 ¥25',ship:'运费 ¥8 已计入',bad:['大量笔记','缺页','无售后'],risk:'二手书品相全靠卖家描述，教材类慎买'}]
+    ]),
+
+  router: B('router','路由器',300,'路由器看 Wi-Fi 协议和带机量；千兆端口别只看天线数量',
+    [
+      ['jd','小米 AX3000 路由器',199,96,{spec:'Wi-Fi 6 · 3000M',bad:['发热明显','App 广告'],risk:'长时间高负载会发热，放在通风处'}],
+      ['tmall','华为 路由 AX3',259,96,{spec:'Wi-Fi 6 · 3000M',bad:['价格偏高','设置复杂'],risk:'功能多但设置项对小白偏复杂'}],
+      ['pdd','千兆路由器',89,91,{spec:'Wi-Fi 5 · 1200M',bad:['不开发票','虚标速率'],risk:'第三方店铺不开发票，标称速率实际跑不满'}],
+      ['taobao','二手路由器（含运费）',79,82,{dist:'标价 ¥69 + 运费 ¥10 = 到手 ¥79',ship:'运费 ¥10 已计入',bad:['固件老旧','无售后','成色争议'],risk:'个人卖家无保修，固件可能无法升级'}]
+    ], { weights:{ price:.28, rep:.08, good:.38, sales:.26 }, weightText:'耐用品：复购权重降到 8%' }),
+
+  robot: B('robot','扫地机器人',2000,'扫拖机器人看避障和基站功能；二手要确认滚刷消耗和保修',
+    [
+      ['jd','科沃斯 扫拖一体',1799,96,{spec:'激光导航 · 自集尘',bad:['基站噪音','边刷消耗快'],risk:'自集尘噪音约 65 分贝，边刷是耗材'}],
+      ['tmall','石头 扫地机器人',1899,97,{spec:'激光导航 · 热水洗拖布',bad:['价格偏高','基站占地方'],risk:'基站需要预留上下水位置'}],
+      ['pdd','扫拖机器人 基础款',1299,92,{spec:'视觉导航 · 普通基站',bad:['不开发票','避障差'],risk:'第三方店铺不开发票，避障不如激光导航'}],
+      ['taobao','二手扫地机（含运费）',899,82,{dist:'标价 ¥889 + 运费 ¥10 = 到手 ¥899',ship:'运费 ¥10 已计入',bad:['耗材老化','无保修','电池衰减'],risk:'个人卖家无保修，电池和滚刷寿命未知'}]
+    ], { weights:{ price:.24, rep:.08, good:.42, sales:.26 }, weightText:'高价耐用品：口碑权重 42%' }),
+
+  monitor: B('monitor','显示器',1500,'显示器看面板和色域；商务办公优先护眼，设计用途要看色准报告',
+    [
+      ['jd','AOC 27 寸 2K 显示器',899,96,{spec:'27 寸 · 2K · IPS',bad:['底座占地方','亮度一般'],risk:'办公够用，设计用途要看色域覆盖'}],
+      ['tmall','戴尔 27 寸 4K 显示器',1299,97,{spec:'27 寸 · 4K · IPS',bad:['价格偏高','接口偏少'],risk:'4K 对显卡有要求，老电脑可能带不动'}],
+      ['pdd','24 寸 显示器',499,91,{spec:'24 寸 · 1080P · VA',bad:['不开发票','可视角度小'],risk:'第三方店铺不开发票，VA 屏侧面偏色'}],
+      ['taobao','二手显示器（含运费）',599,82,{dist:'标价 ¥589 + 运费 ¥10 = 到手 ¥599',ship:'运费 ¥10 已计入',bad:['坏点','无保修','使用时长不明'],risk:'个人卖家无保修，屏幕坏点只能自己验'}]
+    ], { weights:{ price:.26, rep:.08, good:.40, sales:.26 }, weightText:'耐用品：口碑权重 40%' })
+});
+
+/* ---------------- 打分 ---------------- */
+function scoreItems(items, w){
+  if(!items.length) return [];
+  const ps = items.map(i=>i.price), ss = items.map(i=>Math.log(i.sales+1));
+  const rs = items.map(i=>i.repurchase), gs = items.map(i=>i.good);
+  const mn = a => Math.min(...a), mx = a => Math.max(...a);
+  const norm = (v, lo, hi) => hi === lo ? 90 : 55 + 44 * (v - lo) / (hi - lo);
+  const pMin = mn(ps), pMax = mx(ps), sMin = mn(ss), sMax = mx(ss),
+        rMin = mn(rs), rMax = mx(rs), gMin = mn(gs), gMax = mx(gs);
+  return items.map(it=>{
+    const s = {
+      price: norm(-it.price, -pMax, -pMin),
+      sales: norm(Math.log(it.sales+1), sMin, sMax),
+      rep:   norm(it.repurchase, rMin, rMax),
+      good:  norm(it.good, gMin, gMax)
+    };
+    const total = Math.round(s.price*w.price + s.rep*w.rep + s.good*w.good + s.sales*w.sales);
+    return Object.assign({}, it, { s, score: total });
+  }).sort((a,b)=> b.score - a.score);
+}
+
+/* ---------------- 小组件 ---------------- */
+const ICON = {
+  spark:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  alert:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M12 4l8.5 15H3.5L12 4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4M12 16.4v.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  chev:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  check:'<svg width="8" height="8" viewBox="0 0 24 24" fill="none"><path d="M5 13l4.5 4.5L19 7" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lock:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10" width="15" height="10" rx="2.4" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" stroke="currentColor" stroke-width="1.7"/></svg>',
+  plus:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+};
+const salesText = n => n >= 10000 ? (n/10000).toFixed(1).replace(/\.0$/,'') + '万+' : n.toLocaleString();
+const ringColor = v => v >= 85 ? 'var(--brand)' : v >= 70 ? '#C08B2E' : '#9AA0A8';
+
+/* ---------------- 渲染：消息 ---------------- */
+const stream = $('#stream');
+
+function scroll(force){
+  stream.scrollTop = stream.scrollHeight;
+}
+function addNode(html){
+  const d = document.createElement('div');
+  d.className = 'msg';
+  d.innerHTML = html;
+  stream.appendChild(d);
+  return d;
+}
+function pushUser(text){
+  const d = document.createElement('div');
+  d.className = 'msg user-row';
+  d.innerHTML = '<div class="bubble-user">' + esc(text) + '</div>';
+  stream.appendChild(d);
+  scroll();
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function greetingHTML(){
+  const chip = t => '<button class="chip" data-chip="' + t + '">' + t + '</button>';
+  return '<div class="card">'
+    + '<div class="greet-top"><div class="avatar">言</div><div>'
+    + '<b>说一句，我替你比完再选</b>'
+    + '<p>我只读你授权的程序：价格、销量、复购、评价摘要。外卖能比价，电商也能比——包括规格、运费和售后。</p>'
+    + '</div></div>'
+    + '<div class="grp-label">吃点喝点</div>'
+    + '<div class="chips">'
+      + ['午餐 30 元内，想吃辣','来杯咖啡，别太甜','奶茶，少冰，20 块以内'].map(chip).join('')
+    + '</div>'
+    + '<div class="grp-label">购物比价</div>'
+    + '<div class="chips">'
+      + ['5000 元内的手机','300 元内的吹风机','200 元内的降噪耳机','300 元内的冲锋衣','囤点抽纸，要划算的'].map(chip).join('')
+    + '</div>'
+    + '<div class="grp-label">日用百货</div>'
+    + '<div class="chips">'
+      + ['100 元内的水果','80 元内的手套','150 元内的内衣','300 元内的鞋子','200 元内的充电宝','100 元内的洗发水','80 元内的牛奶','400 元内的电饭煲','50 元内的矿泉水','60 元内的雨伞'].map(chip).join('')
+    + '</div>'
+    + '</div>';
+}
+
+function flavorOf(text, fallback){
+  if(/清淡|不辣|少油|别太油|解腻|不油腻/.test(text)) return '清淡少油';
+  if(/别太甜|不甜|少糖|无糖|不加糖/.test(text)) return '少糖';
+  if(/辣|川|湘|重口/.test(text)) return '想吃辣';
+  if(/甜/.test(text)) return '偏甜';
+  return fallback;
+}
+
+function understandHTML(scn, budget, text, parsedBudget, need){
+  const rows = scn.rows.map(r => r.slice());
+  const s = (need && need.slots) || {};
+  const label = (need && need.label) || scn.label;
+  /* 需求行、预算行、时间行全部由原话生成，不再套写死的模板 */
+  const detail = [...new Set([s.flavor, s.sugar, s.ice, s.topping, s.spec, s.storage].filter(Boolean))];
+  rows[0][1] = label + (detail.length ? ' · ' + detail.join(' / ') : '');
+
+  const bi = rows.findIndex(r => r[0] === '预算');
+  if(bi >= 0)
+    rows[bi][1] = parsedBudget ? '≤ ¥' + budget : '未限定 · 参考 ¥' + budget;
+
+  const ei = rows.findIndex(r => r[0] === '送达');
+  if(ei >= 0) rows[ei][1] = s.eta ? s.eta + ' 分钟内' : '未限定 · 参考 ' + rows[ei][1];
+  /* 静态默认偏好要和本句解析出来的条件区分开，别让人误以为是我听出来的 */
+  rows.forEach(r => { if(r[0] === '偏好') r[0] = '默认偏好'; });
+
+  if(s.platform){
+    const pi = rows.findIndex(r => r[0] === '平台');
+    const line = ['平台', '只在 ' + APPS[s.platform].name];
+    if(pi >= 0) rows[pi] = line; else rows.splice(bi >= 0 ? bi + 1 : 1, 0, line);
+  }
+
+  /* 前面几轮确认过的筛选，在理解卡里留痕，让用户看得见条件还在 */
+  const filters = [];
+  if(s.official) filters.push('只看自营 / 官方旗舰');
+  if(s.waterproof) filters.push('防水 ≥ 8000mm');
+  if(s.priceFirst) filters.push('价格优先');
+  if(s.unitFirst) filters.push('按折合单价');
+  if(s.storage) filters.push('只看 ' + s.storage);
+  if(s.camera) filters.push('拍照优先');
+  if(filters.length) rows.push(['筛选', filters.join(' · ')]);
+
+  const w = (need && need.words) || [];
+  const lead = w.length ? w.slice(0, 4).map(x => '「' + x + '」').join(' ')
+    : '「' + String(text).slice(0, 12) + (String(text).length > 12 ? '…' : '') + '」';
+  const heard = need && need.forced
+    ? '由你指定：' + label
+    : '听到 ' + lead + ' '
+      + [parsedBudget ? '「¥' + budget + ' 以内」' : '',
+         s.sugar ? '「' + s.sugar + '」' : '',
+         s.ice ? '「' + s.ice + '」' : '',
+         s.eta ? '「' + s.eta + ' 分钟」' : '',
+         s.storage ? '「' + s.storage + '」' : '',
+         s.camera ? '「拍照优先」' : ''].filter(Boolean).join(' ');
+
+  const srcs = scn.sources.map(id=>{
+    const a = APPS[id], ok = !!state.authed[id];
+    return '<div class="src' + (ok ? '' : ' skip') + '" data-src="' + id + '">'
+      + '<span class="src-dot" style="background:' + (ok ? a.color : '#C9C4BA') + ';color:' + (ok ? a.ink : '#fff') + '">' + a.initial + '</span>'
+      + '<span class="src-name">' + a.name + '</span>'
+      + '<span class="src-st">' + (ok ? '<span class="spin"></span>查询中…' : '未授权 · 已跳过') + '</span>'
+      + '</div>';
+  }).join('');
+  return '<div class="card">'
+    + '<div class="und-head">' + ICON.spark + ' 需求已理解 <span class="t">用时 0.6 秒</span></div>'
+    + rows.map(r=>'<div class="kv"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('')
+    + '<div class="src-list">' + srcs + '</div>'
+    + '<div class="und-foot"><span>' + heard + '</span>'
+      + '<button class="fix-link" data-fix-need data-fix-text="' + esc((need && need.text) || text) + '">理解错了？改一下</button>'
+    + '</div>'
+    + '</div>';
+}
+
+function whyHTML(it, scn){
+  const w = scn.weights;
+  const rows = [
+    ['价格', it.s.price, w.price, '越低越高'],
+    ['复购', it.s.rep, w.rep, '回头客'],
+    ['口碑', it.s.good, w.good, '好评率'],
+    ['销量', it.s.sales, w.sales, '月售']
+  ];
+  return '<div class="why-title"><b>' + it.score + ' 分怎么来的</b> · ' + scn.note + '</div>'
+    + rows.map(r => '<div class="bar-row"><span>' + r[0] + ' <em>' + Math.round(r[2]*100) + '%</em></span>'
+        + '<div class="track"><div class="fill" data-w="' + Math.round(r[1]) + '"></div></div>'
+        + '<b>' + Math.round(r[1]) + '</b></div>').join('');
+}
+
+function itemHTML(it, idx, scn, budget, topLabel){
+  const a = APPS[it.app];
+  const over = it.price > budget;
+  const canTrust = (state.authed[it.app] || []).includes('trust');
+  /* 真实购买：直达平台搜索页（带商品名），已装 App 的手机可在网页内一键唤起 App */
+  const buy = buyLinks(it);
+  const cta = '<a class="btn-sm btn-primary" href="' + buy.web + '" target="_blank" rel="noopener"'
+    + ' data-go="' + a.name + '" data-deep="' + enc(buy.deep) + '" data-q="' + enc(buy.q) + '"'
+    + ' title="搜索「' + buy.q + '」，到手价与库存以平台实时页面为准">去' + a.name + '搜同款并购买 ↗</a>';
+
+  /* 折合单价：只有低于最低单价 9% 以内才标绿，否则说明「总价低但单价不划算」 */
+  const perNum = it.per ? parseFloat(it.per.replace(/[^\d.]/g, '')) : null;
+  const pers = (scn.items || []).filter(i => i.per).map(i => parseFloat(i.per.replace(/[^\d.]/g, '')));
+  const minPer = pers.length ? Math.min(...pers) : null;
+  const perTag = perNum
+    ? '<span class="per' + (minPer && perNum > minPer * 1.09 ? ' bad' : '') + '">折合 ' + it.per + '</span>'
+    : '';
+  const metaBits = [];
+  if(it.spec) metaBits.push('<span class="sp">' + it.spec + '</span>');
+  if(it.ship) metaBits.push('<span>' + it.ship + '</span>');
+  const metaLine = (metaBits.length || perTag)
+    ? '<div class="meta-line">' + metaBits.join('<span class="dot"></span>') + perTag + '</div>' : '';
+
+  let gtagHTML = '';
+  if(Array.isArray(it.guarantee)){
+    if(!canTrust) gtagHTML = '<div class="gtags"><span class="gtag muted">未授权「店铺资质」，保障信息未读取</span></div>';
+    else if(!it.guarantee.length) gtagHTML = '<div class="gtags"><span class="gtag muted">无平台保障信息</span></div>';
+    else gtagHTML = '<div class="gtags">' + it.guarantee.map(g =>
+      '<span class="gtag' + (/自营|官方旗舰/.test(g) ? ' self' : '') + '">' + g + '</span>').join('') + '</div>';
+  }
+
+  return '<div class="res card" data-id="' + it.id + '">'
+    + '<div class="res-head">'
+      + '<div class="rank' + (idx === 0 ? ' first' : '') + '">' + (idx+1) + '</div>'
+      + '<div class="res-main">'
+        + '<div class="res-top">'
+          + '<span class="src-badge"><i style="background:' + a.color + '"></i>' + a.name + (it.channel ? ' · ' + it.channel : '') + '</span>'
+          + (idx === 0 ? '<span class="rec">' + (topLabel || '最匹配') + '</span>' : '')
+          + (over ? '<span class="over">超预算 ¥' + fmt(it.price - budget) + '</span>' : '')
+        + '</div>'
+        + '<h3 class="res-title">' + it.name + '</h3>'
+        + '<p class="res-sub">' + it.store + '</p>'
+        + '<p class="res-sub">' + it.dist + '</p>'
+      + '</div>'
+      + '<div class="ring" style="--v:' + it.score + ';--rc:' + ringColor(it.score) + '"><b>' + it.score + '<small>分</small></b></div>'
+    + '</div>'
+    + '<div class="res-body">'
+      + '<div class="price-row">'
+        + '<span class="cur">¥</span><span class="num">' + fmt(it.price) + '</span>'
+        + '<span class="strike">¥' + fmt(it.list) + '</span>'
+        + (it.priceTag ? '<span class="ptag">' + it.priceTag + '</span>' : '')
+        + '<span class="unit">到手价' + (it.unit || '') + '</span>'
+      + '</div>'
+      + metaLine
+      + gtagHTML
+      + '<div class="stats">'
+        + '<div class="stat"><b>' + salesText(it.sales) + '</b><span>月售</span></div>'
+        + '<div class="stat"><b>' + it.repurchase + '%</b><span>复购率</span></div>'
+        + '<div class="stat"><b>' + it.good + '%</b><span>好评</span></div>'
+        + '<div class="stat"><b>' + it.etaText + '</b><span>' + (it.etaLabel || '送达') + '</span></div>'
+      + '</div>'
+      + '<div class="quotes">' + it.quotes.map(q =>
+          '<div class="quote">' + q.t + '<b>' + q.u + ' · ' + q.s + '★</b></div>').join('') + '</div>'
+      + (it.risk ? '<div class="risk">' + ICON.alert + '<span>' + it.risk + '</span></div>' : '')
+      + '<button class="why-toggle" data-why="' + it.id + '">为什么是它 ' + ICON.chev + '</button>'
+      + '<div class="why" id="why-' + it.id + '">' + whyHTML(it, scn) + '</div>'
+    + '</div>'
+    + '<div class="res-foot">'
+      + '<button class="btn-sm btn-ghost" data-cmp="' + it.id + '">加入对比</button>'
+      + cta
+    + '</div>'
+  + '</div>';
+}
+
+function resultsHTML(list, scn, budget, note, tasteWarn, topLabel, scopeLabel){
+  const scope = scn.countText || (scn.storeCount + ' 家店');
+  const head = '<div class="res-line">'
+    + '<b>' + list.length + ' 个方案</b><span class="sep">·</span>'
+    + (scopeLabel || '已比 ' + scope + ' 的价格 / 销量 / 复购 / 好评')
+    + '<span class="sep">·</span>用时 4.2 秒'
+    + '</div>';
+  const noteLine = note ? '<div class="res-line" style="color:var(--brand)">' + note + '</div>' : '';
+  const tasteLine = tasteWarn
+    ? '<div class="res-line" style="color:#8A6A1F">口味是软条件：这几家的口味 / 糖度可按备注调整，先按硬指标排给你</div>'
+    : '';
+  const perLine = list.some(i => i.per)
+    ? '<div class="res-line">规格不同不能直接比总价，已按<b style="font-size:11px">折合单价</b>标注：绿色才是真便宜</div>'
+    : '';
+  const cards = list.map((it, i) => itemHTML(it, i, scn, budget, topLabel)).join('');
+  const disclaimer = '<div class="demo-note">价格 / 销量 / 复购 / 好评为<b>示意数据</b>，仅用于演示排序逻辑；'
+    + '点下方按钮会按商品名到平台搜索，<b>真实价格与库存以平台实时页面为准</b>。</div>';
+  return '<div style="display:flex;flex-direction:column;gap:10px">' + head + noteLine + tasteLine + perLine + disclaimer + cards + '</div>';
+}
+
+function nudgeHTML(hidden, scn){
+  if(!hidden.length) return '';
+  const names = [...new Set(hidden.map(h=>APPS[h.app].name))].join('、');
+  const isShop = hidden.some(h => (APPS[h.app].kind === 'shop'));
+  return '<div class="card nudge">'
+    + '<div class="nudge-h">' + ICON.lock + ' 还有 ' + hidden.length + ' 个方案被挡在授权之外</div>'
+    + '<p>' + names + '里也有同款在卖，但你没授权，我读不到它的价格、销量和评价，所以它没有参与评分。'
+      + (isShop ? '电商平台之间的差价，往往比外卖更大。' : '') + '</p>'
+    + '<button class="nudge-btn" data-open-auth="' + hidden[0].app + '">去授权' + names + '，把这轮比价重跑</button>'
+    + '</div>';
+}
+
+/* ---------------- 需求识别 ----------------
+   原来的做法是一个大正则猜场景：「奶茶」「喝」都被塞进午餐，理解卡又是写死的模板。
+   现在分三层：
+   1) 槽位：品类 / 预算 / 时间 / 糖冰口味 / 指定平台，全部来自用户原话
+   2) 路由：具体品类 > 场景词 > 弱动词；一句话里有两类需求就拆开问，不擅自挑一个
+   3) 兜底：没听懂、或品类没接入数据时，复述听到了什么并给出可点的选项 */
+const CAT_TABLE = [
+  { key:'shop', product:'phone', label:'手机', words:['手机','智能手机','苹果手机','华为手机','小米手机','荣耀手机','红米手机','三星手机','oppo手机','vivo手机','一加手机','iphone','mate70','mate 70','pura80','pura 80','小米15','小米14'] },
+  { key:'shop', product:'earbuds', label:'降噪耳机', words:['降噪耳机','蓝牙耳机','无线耳机','耳机','耳塞','airpods'] },
+  { key:'shop', product:'tissue',  label:'纸品日用', words:['抽纸','纸巾','卷纸','餐巾纸','洗衣液','囤纸'] },
+  { key:'shop', product:'dryer',   label:'吹风机',   words:['吹风机','电吹风','干发器'] },
+  { key:'shop', product:'clothing', label:'衣服鞋服', words:['冲锋衣','防水衣','羽绒服','卫衣','连衣裙','夹克','外套','衬衫','T恤','裤子','上衣','衣服'] },
+  { key:'shop', product:'powerbank', label:'充电宝', words:['充电宝','移动电源','powerbank'] },
+  { key:'shop', product:'rice',      label:'电饭煲', words:['电饭煲','电饭锅'] },
+  { key:'shop', product:'fryer',     label:'空气炸锅', words:['空气炸锅','炸锅'] },
+  { key:'shop', product:'wash',      label:'洗护用品', words:['洗发水','洗发露','沐浴露','沐浴乳','洗护'] },
+  { key:'shop', product:'milk',      label:'牛奶', words:['牛奶','纯牛奶','酸奶'] },
+  { key:'shop', product:'snacks',    label:'零食', words:['零食','坚果','饼干','辣条'] },
+  { key:'shop', product:'beauty',    label:'美妆个护', words:['面膜','口红','精华','护肤品','洗面奶','护手霜','防晒霜','身体乳','卫生巾','隐形眼镜','护理液'] },
+  { key:'shop', product:'lamp',      label:'台灯', words:['台灯','护眼灯','学习灯'] },
+  { key:'shop', product:'bag',       label:'双肩包', words:['双肩包','背包','书包'] },
+  { key:'shop', product:'instant',   label:'方便速食', words:['方便面','泡面','自热米饭','速食'] },
+  { key:'shop', product:'water',     label:'饮用水', words:['矿泉水','纯净水','饮用水'] },
+  { key:'shop', product:'umbrella',  label:'雨伞', words:['雨伞','折叠伞','晴雨伞'] },
+  { key:'shop', product:'fruit',     label:'水果', words:['水果','苹果','香蕉','橙子','草莓','车厘子','葡萄','西瓜','蓝莓','猕猴桃','奇异果','梨','榴莲','鲜果'] },
+  { key:'shop', product:'gloves',    label:'手套', words:['手套','保暖手套','劳保手套'] },
+  { key:'shop', product:'underwear', label:'内衣', words:['内衣','内裤','文胸','bra'] },
+  { key:'shop', product:'socks',     label:'袜子', words:['袜子','船袜','运动袜','棉袜'] },
+  { key:'shop', product:'hats',      label:'帽子', words:['帽子','渔夫帽','棒球帽','遮阳帽','毛线帽'] },
+  { key:'shop', product:'scarf',     label:'围巾', words:['围巾','丝巾','羊绒围巾'] },
+  { key:'shop', product:'shoes',     label:'鞋子', words:['鞋子','运动鞋','球鞋','皮鞋','板鞋','帆布鞋','休闲鞋','靴子'] },
+  { key:'shop', product:'slippers',  label:'拖鞋', words:['拖鞋','洞洞鞋','凉拖'] },
+  { key:'shop', product:'bedding',   label:'床品', words:['床品','四件套','床单','被套','枕头','枕芯','毛巾','浴巾'] },
+  { key:'shop', product:'cookware',  label:'锅具', words:['锅具','炒锅','汤锅','煎锅','不粘锅','铁锅','锅'] },
+  { key:'shop', product:'storage',   label:'收纳', words:['收纳箱','收纳盒','收纳袋','置物架','整理箱','收纳'] },
+  { key:'shop', product:'cleaning',  label:'清洁用品', words:['洗洁精','垃圾袋','拖把','扫把','消毒液','清洁剂','清洁用品'] },
+  { key:'shop', product:'cup',       label:'水杯', words:['水杯','保温杯','玻璃杯','马克杯','杯子'] },
+  { key:'shop', product:'toothcare', label:'口腔护理', words:['牙膏','牙刷','漱口水','牙线','口腔护理'] },
+  { key:'shop', product:'digital',   label:'数码配件', words:['数据线','充电器','充电头','手机壳','键盘','鼠标','蓝牙音箱','自拍杆','数码配件'] },
+  { key:'shop', product:'stationery',label:'文具', words:['文具','中性笔','笔记本','文件夹','胶带','记号笔'] },
+  { key:'shop', product:'baby',      label:'母婴用品', words:['纸尿裤','奶瓶','婴儿湿巾','辅食','母婴'] },
+  { key:'shop', product:'pet',       label:'宠物用品', words:['猫粮','狗粮','猫砂','宠物零食','宠物用品'] },
+  { key:'shop', product:'watch',     label:'手表', words:['手表','智能手表','手环'] },
+  { key:'shop', product:'camera',    label:'相机', words:['相机','数码相机','拍立得','运动相机'] },
+  { key:'shop', product:'books',     label:'图书', words:['图书','书籍','小说','教辅','本书','买书'] },
+  { key:'shop', product:'router',    label:'路由器', words:['路由器','网线','WiFi','wifi'] },
+  { key:'shop', product:'robot',     label:'扫地机器人', words:['扫地机器人','扫拖机器人','扫地机'] },
+  { key:'shop', product:'monitor',   label:'显示器', words:['显示器','显示屏','屏幕'] },
+  { key:'coffee', label:'咖啡', words:['咖啡','拿铁','美式','澳白','冷萃','手冲','摩卡','卡布奇诺','意式浓缩','瑞幸','星巴克','manner','生椰'] },
+  { key:'tea', label:'茶饮 / 奶茶', words:['奶茶','果茶','鲜奶茶','轻乳茶','多肉葡萄','杨枝甘露','柠檬茶','伯牙绝弦','万里木兰','珍珠','波波','芋泥','奶盖','喜茶','奈雪','蜜雪冰城','蜜雪','霸王茶姬','茶百道','古茗','沪上阿姨','一点点','coco','茶颜'] },
+  { key:'lunch', label:'正餐', words:['午餐','午饭','晚餐','晚饭','早餐','早饭','夜宵','盖饭','酸辣粉','螺蛳粉','牛肉面','米线','麻辣烫','便当','快餐','汉堡','炸鸡','披萨','寿司','轻食','沙拉','拌饭'] }
+];
+/* 能听出「要买实物」，但原型没接入这个品类的数据：如实说，不拿别的品类冒充 */
+const GOODS_OTHER = ['咖啡豆','笔记本电脑','打印机','投影仪','无人机','瑜伽垫','哑铃','滑板','望远镜','吉他','钢琴','婴儿车','安全座椅','狗窝','鸟食','鱼缸'];
+const PLATFORM_WORDS = { pdd:'拼多多', jd:'京东', tmall:'天猫', taobao:'淘宝', meituan:'美团', eleme:'饿了么', heytea:'喜茶', chagee:'霸王茶姬', mixue:'蜜雪冰城', luckin:'瑞幸' };
+const SHOP_WORDS   = /电商|网购|购物|囤|旗舰店|自营|百亿补贴|包邮|下单|买个|买件|买台|想买|要买|买点|需要|想要|换台|来台|买/;
+const VAGUE_DRINK  = /喝的|饮品|饮料|解渴|来杯|来一杯|想喝|口渴|点杯/;
+const WEAK_FOOD    = /吃|饿|饭|外卖|点餐|填饱/;
+
+function cnNum(s){
+  const d = {零:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+  let total = 0, section = 0, num = 0;
+  for(const ch of String(s)){
+    if(d[ch] !== undefined) num = d[ch];
+    else if(ch === '十'){ section += (num || 1) * 10; num = 0; }
+    else if(ch === '百'){ section += (num || 1) * 100; num = 0; }
+    else if(ch === '千'){ section += (num || 1) * 1000; num = 0; }
+    else if(ch === '万'){ total += (section + num) * 10000; section = 0; num = 0; }
+  }
+  return total + section + num;
+}
+function parseBudget(text){
+  const t = String(text);
+  let v = null;
+  /* 5 千 / 1 万这类写法先换算，别当成 5 元 */
+  const m1 = t.match(/(\d+(?:\.\d+)?)\s*([千万])\s*(?:元|块钱|块|rmb|以内|以下|左右|上下)?/i);
+  if(m1) v = parseFloat(m1[1]) * (m1[2] === '万' ? 10000 : 1000);
+  else {
+    const m = t.match(/(\d+(?:\.\d+)?)\s*(?:元|块钱|块|rmb|以内|以下|之内|封顶|左右|上下)/i)
+           || t.match(/(?:预算|不超过|控制在|最多|价位|上限)\s*(\d+(?:\.\d+)?)/);
+    if(m) v = parseFloat(m[1]);
+    else {
+      const cn = t.match(/([零一二两三四五六七八九十百千万]+)\s*(?:元|块钱|块|左右|以内|以下)/)
+              || t.match(/(?:预算|不超过|控制在|最多)\s*([零一二两三四五六七八九十百千万]+)/);
+      if(cn) v = cnNum(cn[1]);
+    }
+  }
+  return (v >= 5 && v <= 20000) ? v : null;
+}
+function parseEta(text){
+  const t = String(text);
+  let m = t.match(/(\d+)\s*分钟/);
+  if(m) return Number(m[1]);
+  m = t.match(/(\d+)\s*小时/);
+  if(m) return Number(m[1]) * 60;
+  if(/半小时|半个钟/.test(t)) return 30;
+  return null;
+}
+function slotsOf(text){
+  const s = { budget:parseBudget(text), eta:parseEta(text), flavor:flavorOf(text, '') };
+  const mem = String(text).match(/(?:^|[^\d])(128|256|512|1024)\s*[gG][bB]?(?![a-zA-Z])/);
+  if(mem) s.storage = mem[1] === '1024' ? '1TB' : mem[1] + 'GB';
+  else if(/(?:^|[^\d])1\s*[tT](?![a-zA-Z])|1\s*tb/i.test(String(text))) s.storage = '1TB';
+  if(/拍照|影像|长焦|摄像/.test(String(text))) s.camera = true;
+  if(/无糖|不加糖|零糖|不要糖/.test(text)) s.sugar = '无糖';
+  else if(/少糖|半糖|三分糖|微甜|少甜|别太甜|不甜|低糖/.test(text)) s.sugar = '少糖';
+  else if(/全糖|多糖|正常糖|标准糖/.test(text)) s.sugar = '标准糖';
+  if(/热饮|热的|要热的|常温/.test(text)) s.ice = '热 / 常温';
+  else if(/去冰|不要冰|无冰|别加冰/.test(text)) s.ice = '去冰';
+  else if(/少冰|微冰/.test(text)) s.ice = '少冰';
+  if(/不要珍珠|不加珍珠|别加珍珠|去珍珠/.test(text)) s.topping = '不加珍珠';
+  else if(/加珍珠|加波波|加椰果|加芋泥|多加/.test(text)) s.topping = '加料';
+  if(/大杯/.test(text)) s.spec = '大杯';
+  else if(/中杯/.test(text)) s.spec = '中杯';
+  const pid = Object.keys(PLATFORM_WORDS).find(id => text.indexOf(PLATFORM_WORDS[id]) >= 0);
+  if(pid && /只|仅|就|指定|优先/.test(text) && !/别在|不要在|不去/.test(text)) s.platform = pid;
+  return s;
+}
+
+/* 返回结构化的理解结果，而不是一个场景字符串 */
+function detect(text){
+  const raw = String(text || '').trim();
+  /* 纠错句式：「不是午饭，是奶茶」—— 把「不是 X」里的 X 去掉再识别 */
+  const clean = raw.replace(/不是[^，,。；;！!\s]{1,10}/g, '')
+                   .replace(/别按[^，,。；;！!\s]{1,10}/g, '');
+  const lc = clean.toLowerCase();
+  const hits = [];
+  CAT_TABLE.forEach(c => c.words.forEach(w => {
+    const at = lc.indexOf(w.toLowerCase());
+    if(at >= 0) hits.push({ kind:'cat', cat:c.key, key:c.key, product:c.product || null,
+      label:c.label, word:w, at, len:w.length });
+  }));
+  GOODS_OTHER.forEach(w => {
+    const at = lc.indexOf(w);
+    if(at >= 0) hits.push({ kind:'goods', key:'shop', product:null, label:w, word:w, at, len:w.length });
+  });
+  /* 同一场景只保留最有代表性的一个命中：词更长的优先 */
+  const best = {};
+  hits.forEach(h => {
+    const k = h.kind === 'goods' ? 'goods:' + h.word : h.cat + ':' + (h.product || '');
+    if(!best[k] || h.len > best[k].len || (h.len === best[k].len && h.at < best[k].at)) best[k] = h;
+  });
+  const list = Object.values(best);
+  /* 长词覆盖短词：「多肉葡萄」是茶饮，不该再被「葡萄」拆成水果；「苹果手机」也不该顺带听到苹果 */
+  const kept = list.filter(h => !list.some(o => o !== h && o.len > h.len
+    && o.at <= h.at && o.at + o.len >= h.at + h.len));
+  const finalList = kept.length ? kept : list;
+  const base = { text:raw, slots:slotsOf(raw), words:[...new Set(finalList.map(h=>h.word))], forced:false };
+
+  /* 一句话里出现两类不同需求：拆开让用户选，不擅自替他决定 */
+  /* 电商品类共用 shop 这个场景 key，拆需求时要按 product 区分，否则“手套和内衣”会被当成一个品类 */
+  const groupOf = h => h.kind === 'cat' ? (h.product ? 'shop:' + h.product : h.cat) : 'goods';
+  const groups = [...new Set(finalList.filter(h => h.kind === 'cat').map(groupOf))];
+  if(groups.length > 1){
+    const options = groups.map(k => {
+      const h = finalList.find(x => groupOf(x) === k);
+      return { key:h.key, product:h.product, label:h.label };
+    });
+    return Object.assign({}, base, { status:'composite', options, label:options[0].label });
+  }
+
+  const goods = finalList.filter(h => h.kind === 'goods').sort((a,b)=> b.len - a.len || a.at - b.at)[0];
+  const cat   = finalList.filter(h => h.kind === 'cat').sort((a,b)=> b.len - a.len || a.at - b.at)[0];
+  if(goods && (!cat || goods.len >= cat.len))
+    return Object.assign({}, base, { status:'unsupported', label:goods.label, word:goods.word });
+
+  if(cat)
+    return Object.assign({}, base,
+      { status:'ok', key:cat.key, product:cat.product, label:cat.label, word:cat.word });
+
+  /* 没有具体品类，只剩弱信号 —— 该问就问，别硬套一个场景 */
+  if(VAGUE_DRINK.test(clean))
+    return Object.assign({}, base, { status:'vague', label:'喝的', options:[
+      { key:'coffee', product:null, label:'咖啡' }, { key:'tea', product:null, label:'奶茶 / 茶饮' } ] });
+  if(WEAK_FOOD.test(clean))
+    return Object.assign({}, base, { status:'ok', key:'lunch', product:null, label:'正餐', word:'吃点东西' });
+  if(SHOP_WORDS.test(clean))
+    return Object.assign({}, base, { status:'unknownGoods', label:'实物商品' });
+  return Object.assign({}, base, { status:'unknown', label:'没听出品类' });
+}
+function scnOf(key, opt){
+  if(key === 'shop') return SHOP[(opt && opt.product) || 'dryer'] || SHOP.dryer;
+  return SCEN[key];
+}
+/* 用户说的口味与这批候选冲突时，摊开说明，而不是假装没听见 */
+function tasteOf(scn, need){
+  const fb = (scn.rows[0][1] || '').split(' · ')[1] || '';
+  const said = (need && need.slots && need.slots.flavor) || '';
+  return !!said && !!fb && said !== fb;
+}
+
+async function runScenario(key, text, opt){
+  opt = opt || {};
+  const instant = !!opt.instant;
+  const scn = scnOf(key, opt);
+  const parsed = opt.parsedBudget !== undefined ? opt.parsedBudget : parseBudget(text);
+  const budget = opt.budget || parsed || scn.budget;
+  const need = Object.assign({}, opt.need || detect(text),
+    opt.forceLabel ? { label:opt.forceLabel, forced:true } : {});
+  const ignorePlatform = !!(opt.ignorePlatform || (opt.need && opt.need.ignorePlatform));
+  const pid = !ignorePlatform && need.slots && need.slots.platform ? need.slots.platform : null;
+  const platMiss = pid && !scn.items.some(i => i.app === pid);
+  state.lastAsk = { key, product: scn.product || null, text, need, budget, ignorePlatform };
+
+  if(!opt.noUser) pushUser(text);
+  if(!instant) await sleep(240);
+
+  const typing = document.createElement('div');
+  typing.className = 'msg typing';
+  typing.innerHTML = '<i></i><i></i><i></i>';
+  stream.appendChild(typing);
+  scroll();
+  if(!instant) await sleep(520);
+  typing.remove();
+
+  /* 理解卡 */
+  const card = addNode(understandHTML(scn, budget, text, parsed, need));
+  if(!instant) scroll();
+
+  /* 指定了平台，但这个品类根本没从它读到数据：不拿别家结果冒充 */
+  if(platMiss){
+    $$('.src:not(.skip)', card).forEach(r => {
+      const st = r.querySelector('.src-st');
+      if(st) st.textContent = '本次未查询';
+    });
+    const chip = '<button class="chip" data-chip="去掉平台限制" data-force="' + key + '"'
+      + ' data-force-product="' + (scn.product || '') + '" data-force-text="' + esc(text) + '"'
+      + ' data-force-label="' + esc(scn.label) + '" data-ignore-platform="1">去掉限制，全部比一次</button>';
+    stream.appendChild(wrapNode('<div class="card"><div class="say">这次只在<b>' + APPS[pid].name + '</b>比，'
+      + '但<b>' + scn.label + '</b>这个品类，我暂时没从它那里读到在售链接。<br>'
+      + '<span class="small">不放宽限制的话，我不会拿别的平台的结果冒充给你。</span></div>'
+      + '<div class="chips mt">' + chip + '</div></div>'));
+    scroll();
+    state.busy = false;
+    return;
+  }
+
+  /* 来源逐条查询 */
+  for(const src of scn.sources){
+    const row = card.querySelector('[data-src="' + src + '"]');
+    if(!row) continue;
+    const st = row.querySelector('.src-st');
+    if(!state.authed[src]){
+      row.classList.add('skip');
+      st.innerHTML = '未授权 · 已跳过';
+      continue;
+    }
+    row.classList.add('on');
+    if(!instant) await sleep(360 + Math.random() * 300);
+    st.innerHTML = '<span style="color:#1B7A55">✓ ' + (scn.srcCount[src] || '') + '</span>';
+    row.classList.add('done');
+  }
+  if(!instant) await sleep(260);
+
+  /* 评分：指定的平台是硬条件，真的把结果过滤掉 */
+  let allowed = scn.items.filter(i => !!state.authed[i.app]);
+  let hidden = scn.items.filter(i => !state.authed[i.app]);
+  let platNote = '';
+  if(pid){
+    allowed = allowed.filter(i => i.app === pid);
+    hidden = hidden.filter(i => i.app === pid);
+    platNote = '已按你的要求只在 ' + APPS[pid].name + ' 比价';
+  }
+  /* 说出口的预算是硬条件：超预算的不进推荐；一个都没有就列最接近的几个 */
+  let condNote = '';
+  let inBudget = allowed.filter(i => i.price <= budget);
+  if(!inBudget.length){
+    inBudget = allowed.slice()
+      .sort((a,b)=>Math.abs(a.price-budget)-Math.abs(b.price-budget)).slice(0,3);
+    if(inBudget.length) condNote = '¥' + fmt(budget) + ' 以内没有方案，先列最接近的供参考';
+  } else if(inBudget.length < allowed.length){
+    condNote = '按 ¥' + fmt(budget) + ' 预算筛掉 ' + (allowed.length - inBudget.length) + ' 个超预算方案';
+  }
+  allowed = inBudget;
+  const ps = need.slots || {};
+  /* 明确说少糖 / 无糖时，默认标准糖的先排除，别让理解卡和结果自相矛盾 */
+  if(scn.key === 'tea' && ['少糖','无糖'].indexOf(ps.sugar) >= 0){
+    const n = allowed.length;
+    allowed = allowed.filter(i => i.lowSugar !== false);
+    if(allowed.length < n) condNote += (condNote ? ' · ' : '') + '另外排除 ' + (n - allowed.length) + ' 个默认标准糖的选项';
+  }
+  /* 前几轮确认过的筛选继续生效：改一次预算不该把「防水 / 官方 / 时间」忘干净 */
+  if(ps.official && scn.product){
+    const n = allowed.length;
+    allowed = allowed.filter(i => Array.isArray(i.guarantee) && i.guarantee.some(g => /自营|官方旗舰/.test(g)));
+    if(allowed.length < n) condNote += (condNote ? ' · ' : '') + '继续只看自营 / 官方旗舰';
+  }
+  if(ps.waterproof && scn.product === 'clothing'){
+    const n = allowed.length;
+    allowed = allowed.filter(i => (i.waterproof || 0) >= 8000);
+    if(allowed.length < n) condNote += (condNote ? ' · ' : '') + '继续只看防水 8000mm 以上';
+  }
+  if(ps.storage && scn.product === 'phone'){
+    const n = allowed.length;
+    allowed = allowed.filter(i => !i.storage || i.storage === ps.storage);
+    if(allowed.length < n) condNote += (condNote ? ' · ' : '') + '只看 ' + ps.storage + ' 版本';
+  }
+  if(ps.eta){
+    const cut = scn.etaCut || ps.eta;
+    const n = allowed.length;
+    allowed = allowed.filter(i => i.etaValue <= cut);
+    if(allowed.length < n) condNote += (condNote ? ' · ' : '') + '继续只看' + (scn.etaCutText || (cut + ' 分钟内'));
+  }
+  const scored = scoreItems(allowed, ps.priceFirst ? scn.altCheap : scn.weights);
+  let topLabel = null;
+  if(ps.camera && scn.product === 'phone' && scn.camera){
+    scored.sort((a,b)=> (scn.camera[b.id] || 0) - (scn.camera[a.id] || 0));
+    condNote += (condNote ? ' · ' : '') + '拍照优先，按影像评分重排（示意分）';
+    topLabel = '拍照优先';
+  }
+
+  const scopeLabel = pid ? '只在 ' + APPS[pid].name + ' 内比价' : '';
+  state.current = { scn, budget, items: scored, all: allowed, need, scopeLabel };
+  state.compare.clear();
+  syncCompare();
+
+  const note = [opt.note || '', condNote, platNote].filter(Boolean).join(' · ');
+  stream.appendChild(wrapNode(resultsHTML(scored, scn, budget, note, tasteOf(scn, need), topLabel, scopeLabel)));
+  if(!allowed.length){
+    stream.appendChild(wrapNode('<div class="card"><div class="say">这次能读到的方案是 <b>0 个</b>。<br>'
+      + '<span class="small">' + (condNote
+          ? '前面确认过的条件叠在一起，没有方案同时满足。把时间或预算放宽一点，再问一次就行。'
+          : hidden.length
+            ? '匹配到的商品都在未授权的程序里，授权后才会进入评分。'
+            : '试试放宽预算、时间，或去掉平台限制。') + '</span></div></div>'));
+  }
+  scroll();
+
+  if(hidden.length){
+    const nd = wrapNode(nudgeHTML(hidden, scn));
+    stream.appendChild(nd);
+    scroll();
+  }
+  if(scn.chips){
+    const c = document.createElement('div');
+    c.className = 'msg chips';
+    c.innerHTML = scn.chips.map(t => '<button class="chip" data-chip="' + t + '">' + t + '</button>').join('');
+    stream.appendChild(c);
+    scroll();
+  }
+  state.busy = false;
+}
+function wrapNode(html){
+  const d = document.createElement('div');
+  d.className = 'msg';
+  d.innerHTML = html;
+  return d;
+}
+
+/* 追问：更便宜 / 更快 / 按单价 / 只要官方 */
+async function refine(kind, topLabel){
+  if(!state.current || state.busy) return;
+  const { scn, budget } = state.current;
+  /* 用户确认过的筛选写回槽位，下一轮改预算 / 改口味时继续生效 */
+  const ps = state.lastAsk && state.lastAsk.need && state.lastAsk.need.slots;
+  if(ps){
+    if(kind === 'cheap') ps.priceFirst = true;
+    else if(kind === 'official') ps.official = true;
+    else if(kind === 'waterproof') ps.waterproof = true;
+    else if(kind === 'sugar') ps.sugar = '少糖';
+    else if(kind === 'unit') ps.unitFirst = true;
+    else if(kind === 'fast') ps.eta = ps.eta || scn.etaCut;
+  }
+  let items, note;
+  if(kind === 'cheap'){
+    items = scoreItems(state.current.all, scn.altCheap);
+    note = '已把价格权重提到 ' + Math.round(scn.altCheap.price * 100) + '%，重新排序';
+  } else if(kind === 'unit'){
+    const perVal = i => i.per ? parseFloat(i.per.replace(/[^\d.]/g, '')) : 9e9;
+    items = scoreItems(state.current.all.filter(i => i.per), scn.weights)
+      .sort((a,b)=> perVal(a) - perVal(b));
+    note = '已按折合单价从低到高重排：总价最低的那个，未必每件最便宜';
+  } else if(kind === 'official'){
+    items = scoreItems(state.current.all.filter(i =>
+      Array.isArray(i.guarantee) && i.guarantee.some(g => /自营|官方旗舰/.test(g))), scn.weights);
+    note = '只看自营 / 官方旗舰店，筛掉 ' + (state.current.all.length - items.length) + ' 个第三方店铺';
+  } else if(kind === 'sugar'){
+    items = scoreItems(state.current.all.filter(i => i.lowSugar), scn.weights);
+    note = '只看默认就能做少糖的，筛掉 ' + (state.current.all.length - items.length) + ' 个只有标准糖 / 需备注的';
+  } else if(kind === 'waterproof'){
+    items = scoreItems(state.current.all.filter(i => (i.waterproof || 0) >= 8000), scn.weights);
+    note = '只看防水指数 8000mm 以上的：' + (state.current.all.length - items.length) + ' 件低防水款被筛掉';
+  } else {
+    items = state.current.all.filter(i => i.etaValue <= scn.etaCut);
+    items = scoreItems(items, scn.weights);
+    note = '只看' + (scn.etaCutText || (scn.etaCut + ' 分钟内能到')) + '的，筛掉 ' + (state.current.all.length - items.length) + ' 个';
+  }
+  if(!items.length){
+    stream.appendChild(wrapNode('<div class="card"><div class="say">这个条件下没有方案能满足，要不要把条件放宽一点？</div></div>'));
+    scroll();
+    state.busy = false;
+    return;
+  }
+  state.busy = true;
+  const t = document.createElement('div');
+  t.className = 'msg typing';
+  t.innerHTML = '<i></i><i></i><i></i>';
+  stream.appendChild(t); scroll();
+  await sleep(620);
+  t.remove();
+  stream.appendChild(wrapNode(resultsHTML(items, scn, budget, note, false, topLabel, state.current.scopeLabel)));
+  if(items.length === 1){
+    stream.appendChild(wrapNode('<div class="card"><div class="say">只剩 1 个方案能压在这个条件下。<span class="small">放宽一点，还能多几个可选。</span></div></div>'));
+  }
+  scroll();
+  state.current.items = items;
+  state.compare.clear(); syncCompare();
+  state.busy = false;
+}
+
+/* 电商专属：好评率看不出差别，差评关键词才是分水岭 */
+async function showBad(){
+  if(!state.current || state.busy) return;
+  const items = state.current.items;
+  if(!items.length) return;
+  state.busy = true;
+  const t = document.createElement('div');
+  t.className = 'msg typing';
+  t.innerHTML = '<i></i><i></i><i></i>';
+  stream.appendChild(t); scroll();
+  await sleep(720);
+  t.remove();
+  const rows = items.map(i=>{
+    const a = APPS[i.app];
+    const tags = (i.bad || []).length
+      ? i.bad.map(b=>'<span class="badtag">' + b + '</span>').join('')
+      : '<span class="badtag">差评样本不足</span>';
+    return '<div class="bad-item">'
+      + '<div class="bad-name"><i style="background:' + a.color + '"></i>' + i.name
+        + '<span>' + a.name + ' · 好评 ' + i.good + '%</span></div>'
+      + '<div class="bad-tags">' + tags + '</div>'
+      + '</div>';
+  }).join('');
+  stream.appendChild(wrapNode('<div class="card">'
+    + '<div class="und-head">' + ICON.spark + ' 差评里到底在说什么 <span class="t">近 90 天 · 带图差评</span></div>'
+    + '<p class="small" style="margin:0 0 2px">这几家好评率都在 90% 以上，看不出差别。真正拉开差距的是差评关键词。</p>'
+    + rows + '</div>'));
+  scroll();
+  state.busy = false;
+}
+
+/* 发送：识别结果分状态处理，只有 status=ok 才直接出方案 */
+function forceChip(label, key, product, text, extra){
+  return '<button class="chip" data-chip="' + label + '" data-force="' + key + '"'
+    + ' data-force-product="' + (product || '') + '" data-force-text="' + esc(text) + '"'
+    + ' data-force-label="' + esc(label) + '"' + (extra || '') + '>' + label + '</button>';
+}
+function clarifyCard(say, chips, small){
+  return '<div class="card"><div class="say">' + say
+    + (small ? '<br><span class="small">' + small + '</span>' : '') + '</div>'
+    + '<div class="chips mt">' + chips + '</div></div>';
+}
+async function askBack(say, chips, small){
+  state.busy = false;
+  await sleep(220);
+  stream.appendChild(wrapNode(clarifyCard(say, chips, small)));
+  scroll();
+}
+/* 多轮续句：没说新品类，但明显在补充上一轮条件 —— 继承品类与槽位，只覆盖本轮说的部分 */
+async function followup(text, d){
+  const prev = state.lastAsk;
+  const prevNeed = prev.need || {};
+  const slots = Object.assign({}, prevNeed.slots || {});
+  const fresh = slotsOf(text);
+  Object.keys(fresh).forEach(k => {
+    if(fresh[k] !== null && fresh[k] !== undefined && fresh[k] !== '') slots[k] = fresh[k];
+  });
+  const dropLimit = /去掉限制|去掉平台|不限平台|全部平台|别限定/.test(text);
+  if(dropLimit) delete slots.platform;
+  const merged = Object.assign({}, prevNeed, {
+    slots,
+    words: [...new Set([...(prevNeed.words || []), ...(d.words || [])])],
+    text
+  });
+  const key = prev.key, product = prev.product, scn = scnOf(key, { product });
+  const t = String(text);
+
+  /* 只是调整排序口径：沿用上一轮结果，不重复跑一遍全量比价 */
+  if(/更便宜|便宜点|再便宜|价格优先/.test(t)){
+    state.busy = false; pushUser(t); await refine('cheap', '价格优先'); return;
+  }
+  if(/单价|每盒|每瓶|每份|每件|每包/.test(t)){
+    state.busy = false; pushUser(t); await refine('unit', '单价最低'); return;
+  }
+  if(/差评|评价|口碑/.test(t)){
+    state.busy = false; pushUser(t); await showBad(); return;
+  }
+  if(/官方|自营|旗舰/.test(t)){
+    state.busy = false; pushUser(t); await refine('official', '保障最好'); return;
+  }
+  if(/防水/.test(t) && product === 'clothing'){
+    state.busy = false; pushUser(t); await refine('waterproof', '防水优先'); return;
+  }
+  if(parseEta(t) || /分钟内|送到|能到/.test(t)){
+    state.busy = false; pushUser(t); await refine('fast', '更快送达'); return;
+  }
+
+  /* 改了实质条件：用合并后的槽位重跑，理解卡同步刷新 */
+  const newBudget = parseBudget(t);
+  const budget = newBudget || prev.budget || scn.budget;
+  const changed = newBudget ? '预算改成 ¥' + newBudget
+    : dropLimit ? '已去掉平台限制' : '条件已更新';
+  await runScenario(key, text, {
+    product, noUser:true, need:merged, budget,
+    parsedBudget: !!(newBudget || (prevNeed.slots && prevNeed.slots.budget)),
+    ignorePlatform: dropLimit,
+    note: '接着上一轮 · ' + changed
+  });
+}
+
+async function send(text){
+  if(!text) return;
+  if(state.busy){ toast('还在比价中，稍等一下'); return; }
+  state.busy = true;
+  const d = detect(text);
+  if(d.status === 'unknown' && state.lastAsk){ await followup(text, d); return; }
+  pushUser(text);
+
+  if(d.status === 'composite'){
+    const chips = d.options.map(o => forceChip('先比' + o.label, o.key, o.product, text)).join('');
+    await askBack('这句话里有两件事：<b>' + d.options.map(o=>o.label).join('</b> 和 <b>') + '</b>。我一次只比一类，先做哪个？',
+      chips, '分两次问就行，预算 / 时间 / 口味这些条件我会一起带过去。');
+    return;
+  }
+  if(d.status === 'vague'){
+    const chips = d.options.map(o => forceChip(o.label, o.key, o.product, text)).join('');
+    await askBack('听到了「<b>' + esc(text) + '</b>」，但没听出具体是哪一种。',
+      chips, '咖啡和茶饮走的是完全不同的门店与评分口径，先确认一下。');
+    return;
+  }
+  if(d.status === 'unsupported'){
+    const chips = [
+      forceChip('5000 元内的手机','shop','phone',text),
+      forceChip('300 元内的吹风机','shop','dryer',text),
+      forceChip('200 元内的降噪耳机','shop','earbuds',text),
+      forceChip('300 元内的冲锋衣','shop','clothing',text),
+      forceChip('100 元内的水果','shop','fruit',text),
+      forceChip('200 元内的充电宝','shop','powerbank',text),
+      forceChip('80 元内的牛奶','shop','milk',text),
+      forceChip('囤点抽纸，要划算的','shop','tissue',text)
+    ].join('');
+    await askBack('我听成想买「<b>' + esc(d.label) + '</b>」。这个品类的示例数据还没接入，我不会拿别的商品凑一份结果给你。',
+      chips, '也可以直接再打一句「我说的是奶茶」—— 我会按新说法重新理解。');
+    return;
+  }
+  if(d.status === 'unknownGoods'){
+    const chips = [
+      forceChip('5000 元内的手机','shop','phone',text),
+      forceChip('300 元内的吹风机','shop','dryer',text),
+      forceChip('200 元内的降噪耳机','shop','earbuds',text),
+      forceChip('300 元内的冲锋衣','shop','clothing',text),
+      forceChip('100 元内的水果','shop','fruit',text),
+      forceChip('200 元内的充电宝','shop','powerbank',text),
+      forceChip('80 元内的牛奶','shop','milk',text),
+      forceChip('囤点抽纸，要划算的','shop','tissue',text),
+      forceChip('其实是想吃/喝的','lunch',null,text)
+    ].join('');
+    await askBack('好，去电商平台比。这次想买什么？', chips,
+      '说了品类，我才能把规格、运费和售后一起算进去。');
+    return;
+  }
+  if(d.status === 'unknown'){
+    const chips = [
+      forceChip('正餐 / 外卖','lunch',null,text),
+      forceChip('咖啡','coffee',null,text),
+      forceChip('奶茶 / 茶饮','tea',null,text),
+      forceChip('手机 · 5000 元内','shop','phone',text),
+      forceChip('实物商品','shop','dryer',text)
+    ].join('');
+    await askBack('这句我没听出要买的是哪一类，不想替你猜。', chips,
+      '选一个，或者换个说法再讲一遍；也可以点结果卡上的「理解错了？改一下」。');
+    return;
+  }
+  await runScenario(d.key, text, { product: d.product, need: d, noUser:true });
+}
+
+/* 识别错了，用户可以直接改：用原话重新比一次，槽位全部保留 */
+function openFixSheet(text){
+  const opts = [
+    { key:'lunch',  product:null,      label:'正餐 / 外卖' },
+    { key:'coffee', product:null,      label:'咖啡' },
+    { key:'tea',    product:null,      label:'奶茶 / 茶饮' },
+    { key:'shop',   product:'phone',   label:'实物商品 · 手机' },
+    { key:'shop',   product:'dryer',   label:'实物商品 · 吹风机' },
+    { key:'shop',   product:'earbuds', label:'实物商品 · 降噪耳机' },
+    { key:'shop',   product:'tissue',  label:'实物商品 · 纸品日用' },
+    { key:'shop',   product:'clothing', label:'实物商品 · 衣服鞋服' },
+    { key:'shop',   product:'powerbank', label:'实物商品 · 充电宝' },
+    { key:'shop',   product:'rice',     label:'实物商品 · 电饭煲' },
+    { key:'shop',   product:'wash',     label:'实物商品 · 洗护用品' },
+    { key:'shop',   product:'milk',     label:'实物商品 · 牛奶' },
+    { key:'shop',   product:'snacks',   label:'实物商品 · 零食' },
+    { key:'shop',   product:'lamp',     label:'实物商品 · 台灯' },
+    { key:'shop',   product:'fruit',    label:'实物商品 · 水果' },
+    { key:'shop',   product:'gloves',   label:'实物商品 · 手套' },
+    { key:'shop',   product:'underwear',label:'实物商品 · 内衣' },
+    { key:'shop',   product:'shoes',    label:'实物商品 · 鞋子' },
+    { key:'shop',   product:'digital',  label:'实物商品 · 数码配件' }
+  ];
+  const body = '<div class="say" style="margin-bottom:10px">刚才那句：<b>' + esc(text || '') + '</b></div>'
+    + '<div class="fix-list">' + opts.map(o =>
+        '<button class="fix-opt" data-fix-pick data-fix-text="' + esc(text || '') + '"'
+        + ' data-fix-key="' + o.key + '" data-fix-product="' + (o.product || '') + '"'
+        + ' data-fix-label="' + esc(o.label) + '">' + o.label + '</button>').join('') + '</div>'
+    + '<div class="small" style="margin-top:12px;line-height:1.65">选完会用原话重新比一次，预算、时间、口味这些条件都保留。</div>';
+  openSheet('我理解成哪一类了？', '选一个，我重新比一次', body, '');
+}
+function applyFix(text, key, product, label){
+  if(!text) return;
+  closeSheet();
+  goto('chat');
+  toast('已改按「' + label + '」理解');
+  stream.appendChild(wrapNode('<div class="card"><div class="say">理解已修正为「<b>' + label
+    + '</b>」，用刚才那句话重新比一次。</div></div>'));
+  scroll();
+  state.busy = true;
+  runScenario(key, text, {
+    product: product || null, noUser:true, forceLabel:label,
+    note: '已按你改的「' + label + '」重新比过一次'
+  });
+}
+
+/* ---------------- 对比 ---------------- */
+function syncCompare(){
+  const n = state.compare.size;
+  const bar = $('#cmpBar');
+  $('#cmpCount').textContent = '已选 ' + n + ' 个方案';
+  bar.classList.toggle('show', n > 0);
+  $('#screen-chat').classList.toggle('has-cmp', n > 0);
+  $('#cmpOpen').disabled = n < 2;
+  $('#cmpOpen').style.opacity = n < 2 ? .5 : 1;
+  $$('[data-cmp]').forEach(b=>{
+    const on = state.compare.has(b.dataset.cmp);
+    b.classList.toggle('on', on);
+    b.textContent = on ? '已加入' : '加入对比';
+  });
+}
+function openCompare(){
+  if(!state.current) return;
+  const ids = [...state.compare];
+  const items = ids.map(id => state.current.items.find(i=>i.id === id)).filter(Boolean);
+  if(items.length < 2){ toast('请在同一轮推荐里选 2 个方案再对比'); return; }
+  const best = {
+    price: Math.min(...items.map(i=>i.price)),
+    score: Math.max(...items.map(i=>i.score)),
+    s: Math.max(...items.map(i=>i.sales)),
+    r: Math.max(...items.map(i=>i.repurchase)),
+    g: Math.max(...items.map(i=>i.good))
+  };
+  const perVal = i => i.per ? parseFloat(i.per.replace(/[^\d.]/g, '')) : null;
+  const pers = items.map(perVal).filter(v => v !== null);
+  const perMin = pers.length ? Math.min(...pers) : null;
+  const isShop = items.some(i => i.per || i.spec || Array.isArray(i.guarantee));
+  const rows = [
+    ['到手价', i => '¥' + fmt(i.price), i => i.price === best.price]
+  ];
+  if(isShop && perMin !== null) rows.push(['折合单价', i => i.per || '—', i => perVal(i) !== null && perVal(i) === perMin]);
+  rows.push(
+    ['综合分', i => i.score + ' 分', i => i.score === best.score],
+    ['月售',   i => salesText(i.sales), i => i.sales === best.s],
+    ['复购率', i => i.repurchase + '%', i => i.repurchase === best.r],
+    ['好评率', i => i.good + '%', i => i.good === best.g]
+  );
+  if(isShop) rows.push(['平台保障', i => (i.guarantee && i.guarantee.length ? i.guarantee.join(' · ') : '无'), () => false]);
+  rows.push([isShop ? '发货 / 到货' : '送达', i => i.etaText, () => false]);
+
+  /* 表头只放商品名主体，规格（× 24 包）放到卡片里，避免表头被挤成三行 */
+  const shortName = i => i.name.replace(/\s*[×xX]\s*\d+\s*[包卷件片只条袋瓶罐].*$/, '');
+  let html = '<table class="cmp"><thead><tr><th></th>'
+    + items.map(i => '<th><span class="ci">' + shortName(i) + '</span><span class="cs">' + APPS[i.app].name + (i.channel ? ' · ' + i.channel : '') + '</span></th>').join('')
+    + '</tr></thead><tbody>'
+    + rows.map(r => '<tr><th>' + r[0] + '</th>'
+        + items.map(i => '<td class="' + (r[2](i) ? 'best' : '') + '">' + r[1](i) + '</td>').join('')
+        + '</tr>').join('')
+    + '</tbody></table>'
+    + '<div class="small" style="margin-top:12px">'
+      + (isShop
+          ? '价格口径：券后到手价，<b>已含运费</b>'
+            + (perMin !== null ? '；折合单价按每包 / 每件换算，规格不同也能直接比。' : '。')
+          : '价格口径：券后到手价，不含配送费溢价。')
+      + '综合分按当前场景权重计算。</div>';
+  const topItem = items.slice().sort((a,b)=>b.score-a.score)[0];
+  const topBuy = buyLinks(topItem);
+  openSheet('方案对比', '同条件下的 ' + rows.length + ' 项硬指标，绿色为最优', html,
+    '<a class="btn-sm btn-primary" id="cmpGoBest" href="' + topBuy.web + '" target="_blank" rel="noopener">去最合适的那家购买 ↗</a>');
+  $('#cmpGoBest').setAttribute('data-go', APPS[topItem.app].name);
+  $('#cmpGoBest').setAttribute('data-q', enc(topBuy.q));
+}
+
+/* ---------------- 授权页 ---------------- */
+const PAGE_TITLE = {
+  chat: ['言选','说一句，替你比完再选'],
+  auth: ['授权中心','你能读到什么，由你决定'],
+  me:   ['我的','偏好、数据与安全锁']
+};
+
+function renderAuth(){
+  const n = Object.keys(state.authed).length;
+  const rows = Object.keys(state.authed).map(id=>{
+    const a = APPS[id], sc = state.authed[id];
+    const chips = scopesOf(id).map(s=>
+      '<span class="scope' + (sc.includes(s) ? '' : ' off') + '">' + SCOPES[s].short + '</span>').join('');
+    return '<div class="app-row">'
+      + '<div class="logo" style="background:' + a.color + ';color:' + a.ink + '">' + a.initial + '</div>'
+      + '<div class="app-meta"><b>' + a.name + '</b><span>' + a.desc + ' · 2 分钟前同步</span>'
+        + '<div class="scope-wrap">' + chips
+          + '<button class="manage" data-edit="' + id + '">管理</button>'
+        + '</div>'
+      + '</div>'
+      + '<button class="sw on" data-revoke="' + id + '" aria-label="撤销"><i></i></button>'
+      + '</div>';
+  }).join('');
+
+  const unauthed = Object.keys(APPS).filter(id => !state.authed[id]);
+
+  $('#authPage').innerHTML =
+    '<div class="hero">'
+      + '<h2>授权不是一次性的开关</h2>'
+      + '<p>每个程序单独授权、单独给权限。撤销后我立刻读不到它的数据，推荐里也会明确告诉你有几个方案被挡在外面。</p>'
+      + '<div class="hero-stats">'
+        + '<div><b>' + n + '</b><span>已授权程序</span></div>'
+        + '<div><b>' + Object.values(state.authed).reduce((s,a)=>s+a.length,0) + '</b><span>开放权限项</span></div>'
+        + '<div><b>0</b><span>代下单记录</span></div>'
+      + '</div>'
+    + '</div>'
+
+    + '<div class="sec-title">已授权（' + n + '）</div>'
+    + '<div class="card">' + (rows || '<div class="small" style="padding:8px 0">还没有授权任何程序，我只能给通用建议。</div>') + '</div>'
+
+    + '<button class="add-btn" id="addAuthBtn">' + ICON.plus + ' 添加可访问程序</button>'
+
+    + (unauthed.length ? '<div class="card"><div style="font-size:12px;font-weight:700;margin-bottom:2px">可以添加的程序</div>'
+      + '<div class="small" style="margin-bottom:8px">授权后，这些程序的数据才会进入比价</div>'
+      + unauthed.map(id=>{
+          const a = APPS[id];
+          return '<div class="app-row" style="padding:9px 0"><div class="logo" style="background:' + a.color + ';color:' + a.ink + ';width:30px;height:30px;border-radius:9px;font-size:12px">' + a.initial + '</div>'
+            + '<div class="app-meta"><b style="font-size:12.5px">' + a.name + '</b><span>' + a.desc + '</span></div>'
+            + '<button class="mini-link" data-add-app="' + id + '">授权</button></div>';
+        }).join('') + '</div>' : '')
+
+    + '<div class="card privacy">'
+      + '<h4>' + ICON.lock + ' 数据边界</h4>'
+      + '<div class="plist">'
+        + '<div class="pitem"><i>1</i><span>只读你勾选的那几项，不读取聊天、通讯录、位置轨迹。</span></div>'
+        + '<div class="pitem"><i>2</i><span>比价在你的设备上完成，原始评价不留存，只保留聚合后的分数。</span></div>'
+        + '<div class="pitem"><i>3</i><span>不下单、不代付。按钮只把商品与地址带过去，付款仍在你熟悉的 App 里完成。</span></div>'
+        + '<div class="pitem"><i>4</i><span>随时撤销，撤销即失效，下一次比价就会跳过它。</span></div>'
+      + '</div>'
+    + '</div>'
+    + '<div class="disclaimer">原型演示 · 授权流程、数据接口为示意，未连接真实服务</div>';
+
+  $('#meAuthCount').textContent = n + ' 个';
+  $('#pfBadge').textContent = '已授权 ' + n + ' 个';
+  $('#authPillTxt').textContent = n ? n + ' 个程序 · 已同步' : '未授权 · 仅通用建议';
+  $('#authPill').classList.toggle('warn', n === 0);
+
+  $$('[data-add-app]').forEach(b=>{
+    b.onclick = () => openAddSheet(b.dataset.addApp);
+  });
+  $$('[data-revoke]').forEach(b=>{
+    b.onclick = () => {
+      const id = b.dataset.revoke;
+      delete state.authed[id];
+      renderAuth();
+      toast('已撤销 ' + APPS[id].name + ' 授权，下次比价将跳过它');
+    };
+  });
+  $$('[data-edit]').forEach(b=>{
+    b.onclick = () => openEditScope(b.dataset.edit);
+  });
+  $('#addAuthBtn').onclick = () => openAddSheet(null);
+}
+
+/* 管理已授权程序的权限项 */
+function openEditScope(appId){
+  const a = APPS[appId];
+  let picks = state.authed[appId].slice();
+  const render = () => {
+    $('#sheetTitle').textContent = a.name + ' 的权限';
+    $('#sheetSub').textContent = '关掉哪一项，我就读不到那一项的数据';
+    $('#sheetBody').innerHTML =
+      '<div style="display:flex;gap:10px;align-items:center;padding:2px 0 12px">'
+        + '<div class="logo" style="background:' + a.color + ';color:' + a.ink + '">' + a.initial + '</div>'
+        + '<div><b style="font-size:13px">' + a.name + '</b><div class="small">' + a.desc + '</div></div>'
+      + '</div>' + SCOPES_ORDER_HTML(picks, appId)
+      + '<div class="small" style="margin-top:12px;line-height:1.65">关掉「' + SCOPES.order.label + '」后，推荐卡上的按钮会变成只读，不会把商品带过去。'
+      + (scopesOf(appId).includes('trust') ? '关掉「' + SCOPES.trust.label + '」，卡片上就不再显示自营 / 旗舰与保修信息。' : '')
+      + '</div>';
+    $$('#sheetBody [data-scope]').forEach(el=>{
+      el.onclick = () => {
+        const k = el.dataset.scope;
+        picks = picks.includes(k) ? picks.filter(x=>x !== k) : picks.concat(k);
+        render();
+      };
+    });
+    $('#sheetFoot').innerHTML = '<button class="btn-sm btn-primary" id="saveScope">保存</button>';
+    $('#sheetFoot').style.display = 'block';
+    $('#saveScope').onclick = () => {
+      state.authed[appId] = picks.length ? picks : ['price'];
+      closeSheet(); renderAuth();
+      toast('已更新 ' + a.name + ' 的权限');
+    };
+  };
+  openSheet('权限管理', '', '', '');
+  render();
+}
+
+/* 未授权跳转时的提醒 */
+function openNeedOrder(appId){
+  const a = APPS[appId];
+  openSheet('还差一个「跳转下单」权限',
+    '这是只读权限，不会代你付款',
+    '<div class="say" style="font-size:12.5px;line-height:1.7">开启后，按钮会把<b>商品、规格和收货地址</b>带到 ' + a.name + ' 的下单页，<b>最后一步付款仍由你确认</b>。不开也没关系，你可以自己打开 App 搜索。</div>',
+    '<button class="btn-sm btn-primary" id="grantOrder">开启并继续</button>');
+  $('#grantOrder').onclick = () => {
+    state.authed[appId] = (state.authed[appId] || ['price']).concat('order');
+    closeSheet(); renderAuth();
+    toast('已开启「跳转下单」，再点一次就能过去了');
+  };
+}
+
+function openAddSheet(preselect){
+  const free = Object.keys(APPS).filter(id => !state.authed[id]);
+  if(!free.length){
+    toast('所有程序都已授权');
+    return;
+  }
+  const chosen = preselect && free.includes(preselect) ? preselect : free[0];
+  let picks = scopesOf(chosen).filter(k => k !== 'order');
+
+  const render = () => {
+    const a = APPS[chosen];
+    $('#sheetTitle').textContent = '授权 ' + a.name;
+    $('#sheetSub').textContent = '按最小必要原则，只勾你要用的';
+    $('#sheetBody').innerHTML =
+      '<div style="display:flex;gap:10px;align-items:center;padding:2px 0 12px">'
+        + '<div class="logo" style="background:' + a.color + ';color:' + a.ink + '">' + a.initial + '</div>'
+        + '<div><b style="font-size:13px">' + a.name + '</b><div class="small">' + a.desc + '</div></div>'
+        + (free.length > 1 ? '<button class="mini-link" style="margin-left:auto" id="switchApp">换一个</button>' : '')
+      + '</div>'
+      + SCOPES_ORDER_HTML(picks, chosen)
+      + '<div class="small" style="margin-top:12px;line-height:1.65">授权有效期 90 天，到期前会提醒你续期。你随时可以在「授权中心」撤销。</div>';
+    $$('#sheetBody [data-scope]').forEach(el=>{
+      el.onclick = () => {
+        const k = el.dataset.scope;
+        if(picks.includes(k)) picks = picks.filter(x=>x !== k);
+        else picks.push(k);
+        render();
+      };
+    });
+    const sw = $('#switchApp');
+    if(sw) sw.onclick = () => {
+      const i = free.indexOf(chosen);
+      const next = free[(i+1) % free.length];
+      openAddSheet(next);
+    };
+    $('#sheetFoot').innerHTML = '<button class="btn-sm btn-primary" id="doAuth">授权并开始同步</button>';
+    $('#sheetFoot').style.display = 'block';
+    $('#doAuth').onclick = async () => {
+      closeSheet();
+      state.authed[chosen] = picks.length ? picks : ['price'];
+      renderAuth();
+      const ask = state.lastAsk;
+      const scn = ask ? scnOf(ask.key, { product: ask.product }) : null;
+      /* 刚授权的程序正好是这轮比价缺的那一个 —— 直接把原话带回来重比一次 */
+      if(ask && scn && scn.sources.includes(chosen)){
+        goto('chat');
+        toast('已授权 ' + a.name + '，正在把刚才那次比价重做一遍');
+        await sleep(520);
+        state.busy = false;
+        await runScenario(ask.key, ask.text,
+          { product: ask.product, need: ask.need, ignorePlatform: ask.ignorePlatform,
+            noUser:true, note:'已带上「' + a.name + '」重新比过一次' });
+      } else {
+        toast('已授权 ' + a.name + '，下次比价会自动带上');
+        await sleep(400);
+      }
+    };
+  };
+  render();
+  openSheet('授权', '', '', '');
+  render();
+}
+
+function SCOPES_ORDER_HTML(picks, appId){
+  return (appId ? scopesOf(appId) : Object.keys(SCOPES)).map(k=>{
+    const on = picks.includes(k);
+    return '<div class="opt" data-scope="' + k + '">'
+      + '<div class="cb' + (on ? ' on' : '') + '">' + ICON.check + '</div>'
+      + '<div class="opt-t"><b>' + SCOPES[k].label + '</b><span>' + SCOPES[k].tip + '</span></div>'
+      + '</div>';
+  }).join('');
+}
+
+/* ---------------- 弹层 ---------------- */
+function openSheet(title, sub, body, foot){
+  $('#sheetTitle').textContent = title;
+  $('#sheetSub').textContent = sub;
+  $('#sheetBody').innerHTML = body;
+  $('#sheetFoot').innerHTML = foot || '';
+  $('#sheetFoot').style.display = foot ? 'block' : 'none';
+  $('#backdrop').classList.add('show');
+  $('#sheet').classList.add('show');
+}
+function closeSheet(){
+  $('#backdrop').classList.remove('show');
+  $('#sheet').classList.remove('show');
+}
+$('#backdrop').onclick = closeSheet;
+$('#sheetX').onclick = closeSheet;
+
+let toastTimer;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+/* ---------------- 偏好 ---------------- */
+const PREFS = ['不吃香菜','嗜辣','少糖','工作日午餐','只看自营或旗舰','要发票','包邮优先','优先最快送达'];
+function renderPrefs(){
+  $('#prefChips').innerHTML = PREFS.map(p =>
+    '<button class="pref' + (state.prefs.includes(p) ? ' on' : '') + '" data-pref="' + p + '">' + p + '</button>').join('');
+  $$('[data-pref]').forEach(b=>{
+    b.onclick = () => {
+      const p = b.dataset.pref;
+      if(state.prefs.includes(p)) state.prefs = state.prefs.filter(x=>x !== p);
+      else state.prefs.push(p);
+      renderPrefs();
+    };
+  });
+}
+
+/* ---------------- 导航 ---------------- */
+function goto(tab){
+  $$('.screen').forEach(s=> s.classList.remove('active'));
+  $('#screen-' + tab).classList.add('active');
+  $$('.tab').forEach(t=> t.classList.toggle('on', t.dataset.tab === tab));
+  $('#barTitle').textContent = PAGE_TITLE[tab][0];
+  $('#barSub').textContent = PAGE_TITLE[tab][1];
+  if(tab === 'auth') renderAuth();
+  if(tab === 'chat') scroll();
+}
+$$('.tab').forEach(t=> t.onclick = () => goto(t.dataset.tab));
+
+/* ---------------- 事件委托 ---------------- */
+document.addEventListener('click', e=>{
+  const fix = e.target.closest('[data-fix-need]');
+  if(fix){ openFixSheet(fix.dataset.fixText); return; }
+  const pick = e.target.closest('[data-fix-pick]');
+  if(pick){ applyFix(pick.dataset.fixText, pick.dataset.fixKey, pick.dataset.fixProduct, pick.dataset.fixLabel); return; }
+
+  const chip = e.target.closest('[data-chip]');
+  if(chip && !state.busy){
+    const t = chip.dataset.chip;
+    /* 澄清卡 / 复合需求卡 / 纠错重跑：带着原话与槽位按指定品类比 */
+    if(chip.dataset.force){
+      pushUser(t);
+      state.busy = true;
+      runScenario(chip.dataset.force, chip.dataset.forceText || t, {
+        product: chip.dataset.forceProduct || null,
+        noUser: true,
+        ignorePlatform: chip.dataset.ignorePlatform === '1',
+        forceLabel: chip.dataset.forceLabel || null,
+        note: '已按「' + t + '」重新理解'
+      });
+      return;
+    }
+    if(/更便宜|再便宜/.test(t)){ pushUser(t); refine('cheap'); return; }
+    if(/差评/.test(t)){ pushUser(t); showBad(); return; }
+    if(/单价|每盒|每瓶|每份|每件|每包/.test(t)){ pushUser(t); refine('unit', '单价最低'); return; }
+    if(/官方旗舰|只买自营|只看自营/.test(t)){ pushUser(t); refine('official', '保障最好'); return; }
+    if(/少糖|无糖|只要少糖/.test(t)){ pushUser(t); refine('sugar'); return; }
+    if(/防水/.test(t)){ pushUser(t); refine('waterproof', '防水优先'); return; }
+    if(/分钟|更快|送到|明天|能到|发货/.test(t)){
+      pushUser(t);
+      if(state.current) refine('fast'); else send(t);
+      return;
+    }
+    if(/清淡|不苦/.test(t)){
+      pushUser(t);
+      const cur = state.current && state.current.scn;
+      const word = cur && cur.key === 'tea' ? '少糖 / 去冰'
+                 : cur && cur.key === 'coffee' ? '不苦' : '清淡';
+      const d = wrapNode('<div class="card"><div class="say">记下了，下次比价会把<b>' + word
+        + '</b>放进理解卡。<span class="small">（再说一句完整需求，我会按新条件重新比）</span></div></div>');
+      setTimeout(()=>{ stream.appendChild(d); scroll(); }, 320);
+      return;
+    }
+    send(t);
+    return;
+  }
+  const why = e.target.closest('[data-why]');
+  if(why){
+    const box = document.getElementById('why-' + why.dataset.why);
+    const open = box.classList.toggle('open');
+    why.classList.toggle('open', open);
+    if(open) setTimeout(()=> $$('.fill', box).forEach(f=> f.style.width = f.dataset.w + '%'), 40);
+    scroll();
+    return;
+  }
+  const cmp = e.target.closest('[data-cmp]');
+  if(cmp){
+    const id = cmp.dataset.cmp;
+    if(state.compare.has(id)) state.compare.delete(id);
+    else {
+      if(state.compare.size >= 3){ toast('最多同时对比 3 个方案'); return; }
+      state.compare.add(id);
+    }
+    syncCompare();
+    return;
+  }
+  const go = e.target.closest('[data-go]');
+  if(go){
+    const q = decodeURIComponent(go.dataset.q || '');
+    toast('正在打开' + go.dataset.go + '搜索「' + q + '」，价格与库存以平台实时页面为准');
+  }
+  const need = e.target.closest('[data-needorder]');
+  if(need){ openNeedOrder(need.dataset.needorder); return; }
+  const openAuth = e.target.closest('[data-open-auth]');
+  if(openAuth){
+    if(state.authed[openAuth.dataset.openAuth]) toast('已授权该程序');
+    else openAddSheet(openAuth.dataset.openAuth);
+  }
+  const nav = e.target.closest('[data-nav]');
+  if(nav) goto(nav.dataset.nav);
+});
+
+$('#authPill').onclick = () => goto('auth');
+$('#cmpOpen').onclick = openCompare;
+
+/* 输入 */
+function updateSend(){
+  $('#sendBtn').disabled = state.busy;
+}
+$('#input').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){
+    const v = e.target.value.trim();
+    if(!v) return;
+    e.target.value = '';
+    send(v);
+  }
+});
+$('#sendBtn').onclick = ()=>{
+  const el = $('#input');
+  const v = el.value.trim();
+  if(!v) return;
+  el.value = '';
+  send(v);
+};
+
+/* 语音（演示） */
+const VOICE_SAMPLES = ['中午想吃点辣的，三十块以内，最好二十分钟能送到','想吃点清淡的，别太油','来杯咖啡，别太甜'];
+let voiceTimer;
+$('#micBtn').onclick = async ()=>{
+  const v = $('#voice');
+  $('#wave').innerHTML = Array.from({length:9}, (_,i)=>
+    '<i style="animation-delay:' + (i*0.09) + 's"></i>').join('');
+  const sample = VOICE_SAMPLES[Math.floor(Math.random()*VOICE_SAMPLES.length)];
+  $('#voiceText').textContent = '';
+  $('#voiceHint').textContent = '正在听… 说完会自动结束';
+  v.classList.add('show');
+  let i = 0;
+  clearInterval(voiceTimer);
+  await sleep(320);
+  voiceTimer = setInterval(()=>{
+    $('#voiceText').textContent = sample.slice(0, i += 2);
+    if(i >= sample.length){
+      clearInterval(voiceTimer);
+      setTimeout(()=>{
+        v.classList.remove('show');
+        $('#input').value = '';
+        send(sample);
+      }, 380);
+    }
+  }, 60);
+};
+$('#voice').onclick = ()=>{ clearInterval(voiceTimer); $('#voice').classList.remove('show'); };
+
+/* 我的页交互 */
+$('#lockSw').onclick = ()=>{
+  state.lock = !state.lock;
+  $('#lockSw').classList.toggle('on', state.lock);
+  toast(state.lock ? '安全锁已开启：永不代下单' : '已关闭。仍不会代你付款，但可代你提交订单');
+};
+$('#installRow').onclick = ()=>{
+  openSheet('安装到手机桌面',
+    '原型是网页应用，可直接添加，无需应用商店',
+    '<div class="plist">'
+    + '<div class="pitem"><i>iOS</i><span>Safari 打开 → 分享 → 「添加到主屏幕」，图标和启动屏与原生一致。</span></div>'
+    + '<div class="pitem"><i>安卓</i><span>Chrome / 系统浏览器 → 菜单 → 「添加到主屏幕」。</span></div>'
+    + '<div class="pitem"><i>正式版</i><span>建议发行 iOS / Android 原生包（或微信小程序），以便拿到系统级语音、通知与生物识别授权。</span></div>'
+    + '</div>', '');
+};
+$('#aboutRow').onclick = ()=>{
+  openSheet('关于言选',
+    'v0.1 交互原型',
+    '<div class="say" style="font-size:12.5px;line-height:1.75">'
+    + '<b>它是什么：</b>对话式消费决策助手。你说需求，它在你授权的程序里读价格、销量、复购、评价，给出带权重的综合推荐，并直达原平台。<br><br>'
+    + '<b>四类需求：</b>正餐、咖啡、茶饮 / 奶茶、实物商品各走各自的评分口径；购物（京东、天猫、淘宝、拼多多）还要比规格、折合单价、运费和店铺资质——总价最低并不等于最划算。<br><br>'
+    + '<b>怎么理解需求：</b>先从原话里抽出品类、预算、时间、糖冰口味与指定平台，再选场景；听不清就复述追问，品类没接入数据就直说，绝不拿别的品类凑一份结果。理解卡底部可以一键改判类别。<br><br>'
+    + '<b>不做什么：</b>不代下单、不代付、不留存原始评价、不做隐性排序收费。<br><br>'
+    + '<b>数据说明：</b>排序用的价格 / 销量 / 复购 / 评价为示意数据；「去购买」按商品名直达平台搜索页，真实价格、库存与下单以平台为准。'
+    + '</div>', '');
+};
+
+/* ---------------- 初始化 ---------------- */
+async function init(){
+  renderAuth();
+  renderPrefs();
+  updateSend();
+  if(window.innerWidth > 600) scroll();
+
+  stream.appendChild(wrapNode(greetingHTML()));
+  await sleep(320);
+  state.busy = true;   /* 演示对话期间也占住输入，避免和用户的话并发跑 */
+  await runScenario('lunch', '中午想吃点辣的，30 块以内，最好 25 分钟内送到',
+    { instant:false, noUser:false, need:detect('中午想吃点辣的，30 块以内，最好 25 分钟内送到') });
+  stream.scrollTop = 0;
+}
+init();
+</script>
+</body>
+</html>
